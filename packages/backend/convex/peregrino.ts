@@ -3,7 +3,7 @@ import { RateLimiter, MINUTE } from "@convex-dev/rate-limiter";
 import type { ComponentApi } from "@convex-dev/rate-limiter/_generated/component.js";
 import { componentsGeneric, makeFunctionReference } from "convex/server";
 import {
-  openRouterKeySchema, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, peregrinoFallback, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoModel, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline,
+  openRouterKeySchema, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, normalizePeregrinoStage, peregrinoFallback, peregrinoRequestBody, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoModel, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline,
 } from "domain/core";
 import { action, internalMutation, internalQuery, mutation, query, env } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./server";
@@ -141,7 +141,7 @@ async function complete(key: string, messages: { role: "system" | "user"; conten
     response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "Devotio" },
-      body: JSON.stringify({ model: peregrinoModel, max_tokens: 1500, reasoning: { effort: "low", exclude: true }, temperature: 0.6, messages }),
+      body: JSON.stringify(peregrinoRequestBody(messages, { model: process.env.PEREGRINO_MODEL, temperature: 0.5 })),
       signal: AbortSignal.timeout(45000),
     });
   } catch {
@@ -182,34 +182,36 @@ export const step = action({
     date: v.optional(v.string()),
     focus: v.optional(v.string()),
     field: v.union(v.literal("reflection"), v.literal("prayer")),
-    stage: v.union(v.literal("draft"), v.literal("verify"), v.literal("humanize"), v.literal("critique"), v.literal("revise")),
+    // The old five names stay valid so a web tab opened before this release keeps working.
+    stage: v.union(v.literal("draft"), v.literal("review"), v.literal("polish"), v.literal("verify"), v.literal("critique"), v.literal("humanize"), v.literal("revise")),
     text: v.optional(v.string()),
     notes: v.optional(v.string()),
   },
   returns: v.object({ text: v.string(), notes: v.string(), thinking: v.string() }),
   handler: async (ctx, args) => {
-    if (args.stage === "draft") await ctx.runMutation(makeFunctionReference<"mutation">("peregrino:consume"), {});
+    const stage = normalizePeregrinoStage(args.stage);
+    if (stage === "draft") await ctx.runMutation(makeFunctionReference<"mutation">("peregrino:consume"), {});
     const prepared = await ctx.runQuery(makeFunctionReference<"query", { selection?: typeof args.selection; date?: string; target: "reflection" | "prayer" }, {
       reference: string; scripture: string; ciphertext: string; iv: string;
     }>("peregrino:prepare"), { selection: args.selection, date: args.date, target: args.field });
     const key = await open(prepared.ciphertext, prepared.iv);
-    const thinking = peregrinoThinking(args.stage, args.field);
+    const thinking = peregrinoThinking(stage, args.field);
     let raw = "";
     try {
-      const messages = peregrinoStageMessages({ stage: args.stage, field: args.field, reference: prepared.reference, scripture: prepared.scripture, focus: args.focus, text: args.text, notes: args.notes });
+      const messages = peregrinoStageMessages({ stage: stage, field: args.field, reference: prepared.reference, scripture: prepared.scripture, focus: args.focus, text: args.text, notes: args.notes });
       raw = await retryPeregrinoCall(() => complete(key, messages));
     } catch (error) {
       const detail = error instanceof PeregrinoCallError ? error.message : undefined;
-      throw new ConvexError(peregrinoStageFailure(args.stage, args.field, "call", detail));
+      throw new ConvexError(peregrinoStageFailure(stage, args.field, "call", detail));
     }
     try {
-      const parsed = parsePeregrinoStage(raw, args.field, args.stage);
+      const parsed = parsePeregrinoStage(raw, args.field, stage);
       return { text: parsed.text, notes: parsed.notes ?? "", thinking };
     } catch (error) {
-      const kept = peregrinoFallback(args.stage, args.field, args.text);
+      const kept = peregrinoFallback(stage, args.field, args.text);
       if (kept) return { ...kept, thinking };
       const detail = error instanceof Error ? error.message : undefined;
-      throw new ConvexError(peregrinoStageFailure(args.stage, args.field, "answer", detail));
+      throw new ConvexError(peregrinoStageFailure(stage, args.field, "answer", detail));
     }
   },
 });

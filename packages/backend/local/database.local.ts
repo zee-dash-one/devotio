@@ -11,7 +11,7 @@ import { alm1911Chapter } from "./alm1911.local";
 import { bibleVersionNames, type BibleVersion } from "../../domain/validators/bible";
 import { scriptureLicenseForVersion, editorialMonthDates, availableEditorialDates } from "../../domain/editorial";
 import {
-  bibleDatasetSchema, bibleBooksSchema, canManage, canRemoveMember, canPublish,   hasApprovedAccess, canManageSystem, userDeletionBlockers, roleChangeBlocker, applyRoleChange, isNamedOwner, type SystemRole, effectiveAccess, defaultThemes, themesInputSchema,
+  bibleDatasetSchema, bibleBooksSchema, canManage, canRemoveMember, canPublish,   hasApprovedAccess, canManageSystem, userDeletionBlockers, roleChangeBlocker, applyRoleChange, isNamedOwner, type SystemRole, effectiveAccess, defaultThemes, themesInputSchema, peregrinoModel,
   isPublished, dateInZone, recentDates, isRecent, searchWords, publicationMidnight, canScheduleDate, scheduleSchema, imageTextLimitMessage, MAX_FAVORITE_DEVOTIONALS, RECENT_DEVOTIONALS_LIMIT, favoriteLimitMessage,
   type LocalProfile, type Devotional, type HomeData, type Community, type CommunityDetail,
   type Member, type Favorite, type BibleBook, type BibleChapter, type BibleResults,
@@ -263,7 +263,7 @@ export class LocalDatabase {
       case "themes": this.requireSystem(user); return this.storedThemes();
       case "peregrinoStatus": {
         if (!canManageSystem(this.profile(user.id)) && !canPublish(this.profile(user.id).editorial)) throw new LocalError("Acesso exclusivo da gestão editorial.", 403);
-        return { configured: !!this.openRouterKey(), model: "openrouter/free" };
+        return { configured: !!this.openRouterKey(), model: peregrinoModel };
       }
       case "peregrinoKeyStatus": this.requireSystem(user); return { configured: !!this.openRouterKey() };
     }
