@@ -88,7 +88,7 @@ function server(loggedIn: boolean, actor = profile, conflict = false, manages = 
     if (input.query === "notificationSummary") return new Response(JSON.stringify({ unread: notices.filter(item => item.readAt === null).length, revision }));
     if (input.query === "notifications") return new Response(JSON.stringify({ items: notices, nextCursor: null }));
     if (input.query === "peregrinoKeyStatus") return new Response(JSON.stringify({ configured: false }));
-    if (input.query === "peregrinoStatus") return new Response(JSON.stringify({ configured: false, model: "openrouter/free" }));
+    if (input.query === "peregrinoStatus") return new Response(JSON.stringify({ configured: false, model: "baidu/ernie-5.5-flash-preview:free" }));
     if (input.query === "editorial") return new Response(JSON.stringify(entries));
     if (input.query === "editorialCalendar") return new Response(JSON.stringify(availableEditorialDates(input.month, entries.map(entry => entry.devotional.date), input.today)));
     if (input.query === "bible") return new Response(JSON.stringify({ books: [book], version: "aa", verses: 1, importedAt: 1, source: "Fixture" }));
@@ -768,7 +768,7 @@ describe("entrada local integrada", () => {
     render(<StrictMode><LocalApp /></StrictMode>);
     expect(await screen.findByRole("heading", { name: "Peregrino e chave do OpenRouter" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "openrouter.ai/keys" }).getAttribute("href")).toBe("https://openrouter.ai/keys");
-    expect((screen.getByLabelText("Modelo") as HTMLInputElement).value).toBe("openrouter/free");
+    expect((screen.getByLabelText("Modelo") as HTMLInputElement).value).toBe("baidu/ernie-5.5-flash-preview:free");
     expect((screen.getByLabelText("Modelo") as HTMLInputElement).readOnly).toBe(true);
     expect(screen.getByText("Nenhuma chave salva. O Peregrino fica indisponível até você salvar uma.")).toBeTruthy();
     expect(screen.getByLabelText("Chave da API")).toBeTruthy();

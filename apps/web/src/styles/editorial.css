@@ -164,3 +164,18 @@ body:has(.devotional-editor) {
     padding: 24px 16px;
   }
 }
+
+.peregrino-result {
+  margin: 0 0 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.peregrino-result h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.peregrino-result p {
+  white-space: pre-line;
+}
