@@ -31,6 +31,20 @@ npm run dev
 
 Para testar interações simultâneas entre duas contas locais (como convites de amizade, pedidos comunitários ou SSE de notificações), utilize janelas anônimas ou perfis distintos do navegador, pois abas comuns compartilham o mesmo cookie `HttpOnly`.
 
+## 2.2 Avaliação do Peregrino
+
+`npm run peregrino:eval` roda o pipeline real do Peregrino (os mesmos prompts, exemplos e verificações do servidor) com a **sua** chave do OpenRouter, para comparar modelos e prompts antes de publicar. A chave vem só da variável de ambiente e nunca é impressa nem gravada.
+
+```powershell
+$env:OPENROUTER_API_KEY = "sk-or-..."
+npm run peregrino:eval -- --passages 4
+```
+
+- Compara por padrão o modelo Baidu gratuito e o `openrouter/free`; use `--model <id>` (repetível) para escolher outros. Cada modelo vai **sozinho**, sem a lista de reserva, para uma falha não ser escondida por outro.
+- Usa trechos que não estão entre os exemplos aprovados, para a cópia aparecer. `--fields reflection|prayer|both`, `--focus "<enfoque>"` e `--pause <ms>` (padrão 3500, para respeitar o limite do plano gratuito) ajustam a rodada. São 3 pedidos por texto, mais retentativas; com 4 trechos e 2 textos em 2 modelos, são uns 48.
+- Grava em `.peregrino-eval/` (ignorado pelo git) um relatório `.md` e os dados `.json`. A nota de 0 a 100 mede só o que o código mede: limite de caracteres, as verificações de voz, o contraste "não é X, mas Y", o vocabulário reformado, a abertura e o "Amém" da oração e a cópia dos exemplos. **Ela não julga a teologia**: leia os textos do relatório.
+- `--show-prompt` mostra as mensagens exatas de cada etapa para o primeiro trecho, sem chave. `--dry` roda sem rede com um modelo de mentira, só para testar o script.
+
 ## 2.1 Entrada por e-mail no ambiente local
 
 Na tela `/entrar` do servidor local, abaixo dos perfis, informe qualquer e-mail e peça o código. Nenhum e-mail é enviado: o código aparece na própria tela ("Ambiente local: o código é …") e no terminal do servidor. O e-mail de um perfil existente entra nele; um e-mail novo cria um cadastro pendente, que um superusuário aprova em Gerenciar usuários.
