@@ -1,6 +1,7 @@
 // Multiple-dot filename excludes this development module from Convex entry points.
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { LocalSocial } from "./social.local";
+import { isPeregrinoSimulated } from "./peregrino-simulated.local";
 import { LocalGovernance } from "./governance.local";
 import { LocalNotifications } from "./notifications.local";
 import { randomUUID, createHash } from "node:crypto";
@@ -263,7 +264,8 @@ export class LocalDatabase {
       case "themes": this.requireSystem(user); return this.storedThemes();
       case "peregrinoStatus": {
         if (!canManageSystem(this.profile(user.id)) && !canPublish(this.profile(user.id).editorial)) throw new LocalError("Acesso exclusivo da gestão editorial.", 403);
-        return { configured: !!this.openRouterKey(), model: peregrinoModel };
+        const simulated = isPeregrinoSimulated();
+        return { configured: !!this.openRouterKey() || simulated, model: simulated ? "simulado (sem rede)" : peregrinoModel };
       }
       case "peregrinoKeyStatus": this.requireSystem(user); return { configured: !!this.openRouterKey() };
     }

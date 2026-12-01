@@ -1,5 +1,6 @@
 import { bibleQuote, canManageEditorial, canManageSystem, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, peregrinoFallback, peregrinoRequestBody, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline, type BibleSelection, type PeregrinoField, type PeregrinoStage, type PeregrinoTarget } from "../../domain/index";
 import { LocalDatabase, LocalError } from "./database.local";
+import { isPeregrinoSimulated, simulatedPeregrino } from "./peregrino-simulated.local";
 
 const attempts = new Map<string, number[]>();
 
@@ -32,7 +33,9 @@ export async function suggestLocal(database: LocalDatabase, userId: string, inpu
   recent.push(now);
   attempts.set(userId, recent);
   const key = database.openRouterKey();
-  if (!key) throw new LocalError(peregrinoMissingKey);
+  const simulated = isPeregrinoSimulated();
+  if (!key && !simulated) throw new LocalError(peregrinoMissingKey);
+  const callOnce = simulated ? simulatedPeregrino.call : (messages: { role: "system" | "user"; content: string }[]) => callModel(key, messages);
   const target = peregrinoTargetSchema.parse(input.target);
   let reference = "";
   let scripture = "";
@@ -49,7 +52,7 @@ export async function suggestLocal(database: LocalDatabase, userId: string, inpu
     reference = day.reference;
     scripture = day.scripture;
   } else throw new LocalError("Escolha o trecho bíblico antes de pedir auxílio.");
-  const complete = (messages: { role: "system" | "user"; content: string }[]) => retryPeregrinoCall(() => callModel(key, messages));
+  const complete = (messages: { role: "system" | "user"; content: string }[]) => retryPeregrinoCall(() => callOnce(messages));
   return runPeregrinoPipeline(complete, { reference, scripture, focus: input.focus, target });
 }
 
@@ -64,7 +67,9 @@ export async function stepLocal(database: LocalDatabase, userId: string, input: 
     attempts.set(userId, recent);
   }
   const key = database.openRouterKey();
-  if (!key) throw new LocalError(peregrinoMissingKey);
+  const simulated = isPeregrinoSimulated();
+  if (!key && !simulated) throw new LocalError(peregrinoMissingKey);
+  const callOnce = simulated ? simulatedPeregrino.call : (messages: { role: "system" | "user"; content: string }[]) => callModel(key, messages);
   let reference = "";
   let scripture = "";
   if (input.selection) {
@@ -84,7 +89,7 @@ export async function stepLocal(database: LocalDatabase, userId: string, input: 
   let raw = "";
   try {
     const messages = peregrinoStageMessages({ stage: input.stage, field: input.field, reference, scripture, focus: input.focus, text: input.text, notes: input.notes });
-    raw = await retryPeregrinoCall(() => callModel(key, messages));
+    raw = await retryPeregrinoCall(() => callOnce(messages));
   } catch (error) {
     const detail = error instanceof PeregrinoCallError ? error.message : "O Peregrino não respondeu a tempo. Tente novamente em instantes.";
     throw new LocalError(peregrinoStageFailure(input.stage, input.field, "call", detail), 502);

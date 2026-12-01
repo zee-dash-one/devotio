@@ -31,6 +31,28 @@ npm run dev
 
 Para testar interações simultâneas entre duas contas locais (como convites de amizade, pedidos comunitários ou SSE de notificações), utilize janelas anônimas ou perfis distintos do navegador, pois abas comuns compartilham o mesmo cookie `HttpOnly`.
 
+## 2.2 Peregrino simulado no ambiente local
+
+Para usar o Peregrino sem chave do OpenRouter e sem rede, inicie o servidor local com `PEREGRINO_SIMULATED=1`:
+
+```powershell
+$env:PEREGRINO_SIMULATED = "1"
+npm run dev
+```
+
+Só a **chamada ao modelo** é trocada: prompts, leitura da resposta, verificações de estilo, retentativas, pausa e mensagens de falha são os reais. A resposta é um dos devocionais aprovados de `packages/domain/peregrino-style.ts`, escolhido pelo trecho, então o texto simulado **não é conteúdo novo**. A tela de chave continua dizendo "Nenhuma chave salva", porque a chave real não existe; o balão do Peregrino fica disponível e o status mostra o modelo "simulado (sem rede)". Sem a variável nada muda: sem chave, o Peregrino segue indisponível.
+
+Escreva marcadores no campo **Enfoque** do balão para ensaiar problemas:
+
+| Marcador | Efeito | Para ver |
+|---|---|---|
+| `falhar:3` | as próximas 3 chamadas falham | a retentativa sozinha ("tentativa 2 de 3") e a pausa com os botões |
+| `falhar:5` | as próximas 5 chamadas falham | a pausa e **Tentar mais uma vez** falhando duas vezes antes de passar |
+| `formato:2` | as próximas 2 respostas quebram as regras (com "você", emoji) | as verificações recusando o texto e o rascunho mantido |
+| `lento:1500` | cada chamada espera 1500 ms (no máximo 5000) | as etapas andando no balão |
+
+Os marcadores podem ser combinados (`falhar:2 lento:800`). A contagem vale para aquele trecho e texto, e recomeça ao fim de uma execução completa. Para ensaiar de novo na mesma execução, mude qualquer palavra do enfoque.
+
 ## 2.2 Avaliação do Peregrino
 
 `npm run peregrino:eval` roda o pipeline real do Peregrino (os mesmos prompts, exemplos e verificações do servidor) com a **sua** chave do OpenRouter, para comparar modelos e prompts antes de publicar. A chave vem só da variável de ambiente e nunca é impressa nem gravada.
