@@ -236,4 +236,19 @@ describe("SQLite local: autorização, snapshots e persistência", () => {
     db.run("UPDATE users SET data=? WHERE id=?", JSON.stringify({ id, name: "nova", label: "Pedido", description: "", editorial: false, email: "nova@example.com", status: "approved" }), id);
     expect(db.login(id).profile.id).toBe(id);
   });
+  it("builds a quote from the server text of the edition the selection names", () => {
+    const { db } = setup();
+    const selection = { book: "jo", chapter: 1, first: 1, last: 1 };
+    const aa = db.quoteSelection({ ...selection, version: "aa" });
+    expect(aa).toMatchObject({ reference: "João 1:1", text: "1 - Texto canônico de teste", version: "aa" });
+    const almeida = db.quoteSelection({ ...selection, version: "alm1911" });
+    expect(almeida?.text).toMatch(/^1 - No principio era o Verbo/);
+    expect(almeida?.version).toBe("alm1911");
+    const livre = db.quoteSelection({ ...selection, version: "blivre" });
+    expect(livre?.text).toMatch(/^1 - No princípio era a Palavra/);
+    expect(livre?.version).toBe("blivre");
+    expect(livre?.versionName).not.toBe(almeida?.versionName);
+    expect(db.quoteSelection({ ...selection, chapter: 99, version: "aa" })).toBeNull();
+    expect(db.quoteSelection({ ...selection, chapter: 99, version: "blivre" })).toBeNull();
+  });
 });

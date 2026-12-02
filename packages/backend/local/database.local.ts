@@ -17,7 +17,7 @@ import {
   isPublished, dateInZone, recentDates, isRecent, searchWords, publicationMidnight, canScheduleDate, scheduleSchema, imageTextLimitMessage, MAX_FAVORITE_DEVOTIONALS, RECENT_DEVOTIONALS_LIMIT, favoriteLimitMessage,
   type LocalProfile, type Devotional, type HomeData, type Community, type CommunityDetail,
   type Member, type Favorite, type BibleBook, type BibleChapter, type BibleResults,
-  type BibleCatalog, type EditorialEntry, type LocalCommand, type LocalQuery, bibleQuote,
+  type BibleCatalog, type BibleSelection, type EditorialEntry, type LocalCommand, type LocalQuery, bibleQuote,
   type Message, type NotificationSummary, type CommunityQuoteDraft,
 } from "../../domain/index";
 
@@ -557,6 +557,11 @@ export class LocalDatabase {
   }
   catalog(): BibleCatalog {
     return { version: "aa", books: this.all<{ data: string }>("SELECT data FROM bibleBooks ORDER BY bookOrder").map(r => JSON.parse(r.data) as BibleBook), verses: this.get<{ count: number }>("SELECT COUNT(*) count FROM bibleVerses")!.count, importedAt: Number(this.get<{ value: string }>("SELECT value FROM metadata WHERE key='bibleImportedAt'")?.value) || null, source: this.get<{ value: string }>("SELECT value FROM metadata WHERE key='bibleSource'")?.value ?? "" };
+  }
+  /** The quote for a selection, built from the server's own text of the edition it names. */
+  quoteSelection(selection: BibleSelection) {
+    const chapter = this.chapter(selection.book, selection.chapter, selection.version);
+    return chapter ? bibleQuote(chapter, selection) : null;
   }
   chapter(abbrev: string, chapter: number, version: BibleVersion = "aa"): BibleChapter | null {
     if (version === "alm1911") return alm1911Chapter(abbrev, chapter);
