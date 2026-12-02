@@ -22,7 +22,7 @@ Um espaço calmo para ler a Palavra, meditar e orar — aplicativo devocional mi
 | Domínio compartilhado | `packages/domain` (`domain/core`, `domain/react`, `domain/convex`, `domain/local`), Zod 3 |
 | Backend conectado | Convex (`packages/backend/convex`), Better Auth + Google OAuth, `@convex-dev/rate-limiter`, `@convex-dev/workpool` |
 | Renderização de imagens | Node runtime com `fontkit` + `@resvg/resvg-js` (compartilhado entre Convex e modo local) |
-| Backend local (dev) | SQLite nativo (`node:sqlite` em `packages/backend/local`), FTS5, cookie `HttpOnly` e SSE |
+| Backend local | SQLite nativo (`node:sqlite` em `packages/backend/local`), FTS5, cookie `HttpOnly` e SSE |
 | Qualidade | ESLint 9, TypeScript (`tsc`), Vitest 3, Testing Library (`jsdom`), `convex-test` |
 | Mobile (reservado) | `apps/mobile` reservado para futura etapa nativa com Expo |
 
@@ -43,10 +43,10 @@ npm run dev
 | `npm run lint` | Executa ESLint nos workspaces e em `scripts/` |
 | `npm run typecheck` | Verifica tipos em todo o monorepo |
 | `npm run test` | Roda as suítes de `domain`, `backend` (Convex + SQLite) e `web` |
-| `npm run build:ready` | Executa `lint`, `typecheck`, build de produção e auditoria da PWA (`verify:web`) |
+| `npm run build:ready` | Executa `lint`, `typecheck`, build do artefato web e auditoria da PWA (`verify:web`) |
 | `npm run verify:local` | Valida contratos HTTP, sessão e proteção de arquivos do servidor local ativo |
-| `npm run deploy:backend` | Atualiza o deployment Convex configurado (uso exclusivo do proprietário) |
-| `npm run deploy:pilot` | Valida o build, atualiza o backend configurado e publica a web (uso exclusivo do proprietário) |
+| `npm run deploy:backend` | Atualiza a homologação Convex `dev:upbeat-jellyfish-720` (uso exclusivo do proprietário) |
+| `npm run deploy:pilot` | Valida o build, atualiza essa homologação e publica a web (uso exclusivo do proprietário). Produção ainda não existe |
 
 ## Estrutura do monorepo
 

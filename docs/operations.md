@@ -2,16 +2,27 @@
 
 Procedimentos vigentes de publicação, administração de contas, imagens editoriais, controle de cotas e proteção de dados. **Nenhuma operação de deploy ou merge é executada por agentes — são exclusivas do proprietário (Hil).**
 
+## Ambientes
+
+| Nome | O que é |
+|---|---|
+| **local** | A máquina local. SQLite em `.data/`, sobe com `npm run dev` sem URLs Convex. |
+| **dev** | Desenvolvimento. É o trabalho nessa mesma máquina local. |
+| **homol** | Homologação. É o que está no ar: pré-beta, com aprovação de contas uma a uma. Antes este ambiente era chamado de prod. |
+| **prod** | Produção. Ainda não existe. |
+
+O rótulo `dev:` do Convex em `dev:upbeat-jellyfish-720` é o nome do deployment no provedor. No Devotio, esse deployment é **homol**.
+
 ## 1. Topologia de publicação
 
 - **Web / PWA (Cloudflare Workers):** Worker `devotio` conectado via Cloudflare Workers Builds ao repositório `zee-dash-one/devotio`.
-  - **Produção (`main`):** cada merge/push na `main` compila e publica automaticamente a web.
-  - **Previews (branches/PRs):** geram URLs de versão via `wrangler versions upload` (`preview_urls = true` em `apps/web/wrangler.toml`), sem promover à produção. As previews apontam para o mesmo backend Convex configurado nas variáveis do Worker (não há banco isolado por PR).
+  - **Homologação (`main`):** cada merge/push na `main` compila e publica automaticamente a web de homol. No painel da Cloudflare o campo continua se chamando *Production branch*; esse campo aponta para a homologação.
+  - **Previews (branches/PRs):** geram URLs de versão via `wrangler versions upload` (`preview_urls = true` em `apps/web/wrangler.toml`), sem promover à homologação. As previews apontam para o mesmo backend Convex configurado nas variáveis do Worker (não há banco isolado por PR).
 - **Backend (Convex):**
-  - **Ambiente ativo do piloto:** `dev:upbeat-jellyfish-720`, atualizado via `npm run deploy:backend` na raiz (`convex dev --once --typecheck enable`). Esse comando lê o `.env.local` da raiz, ao lado de `convex.json`. Um `.env.local` dentro de `packages/backend` pode apontar para outro deployment quando o Convex é iniciado só nesse workspace.
-  - **Ambiente de produção reservado:** `acrobatic-mandrill-347` (`npm run deploy:backend:prod`), reservado para migração futura após configuração própria de variáveis de autenticação e URLs da web.
+  - **Homologação:** `dev:upbeat-jellyfish-720`, atualizado via `npm run deploy:backend` na raiz (`convex dev --once --typecheck enable`). Esse comando lê o `.env.local` da raiz, ao lado de `convex.json`. Um `.env.local` dentro de `packages/backend` pode apontar para outro deployment quando o Convex é iniciado só nesse workspace.
+  - **Produção:** ainda não existe. O deployment `acrobatic-mandrill-347` (`npm run deploy:backend:prod`) permanece reservado e sem uso. Não publicar a homologação por esse comando.
 - **Ordem obrigatória de release:** sempre que um PR alterar `packages/backend/convex` (schema, funções, índices ou componentes), publicar primeiro o backend (`npm run deploy:backend`), confirmar contratos/logs (`npx convex function-spec --deployment upbeat-jellyfish-720`) e **só depois** fazer o merge do PR na `main`.
-- **Peregrino:** definir `INTEGRATION_ENCRYPTION_KEY` no deployment do piloto com 32 bytes aleatórios em base64 antes de salvar a chave do OpenRouter. Sem essa variável, a tela informa que a configuração de segurança está incompleta. A chave da API não é impressa nem versionada.
+- **Peregrino:** definir `INTEGRATION_ENCRYPTION_KEY` no deployment de homologação com 32 bytes aleatórios em base64 antes de salvar a chave do OpenRouter. Sem essa variável, a tela informa que a configuração de segurança está incompleta. A chave da API não é impressa nem versionada.
 
 ### Configuração do Cloudflare Workers Builds
 
@@ -64,8 +75,9 @@ O painel administrativo não aparece em nenhum menu da interface pública; o ace
 
 - **Controle de cotas gratuitas:** acompanhar periodicamente nos painéis do Convex e da Cloudflare chamadas de função, armazenamento de banco/arquivos, database I/O e banda de saída (especialmente áudios e downloads de imagens PNG). Nenhum plano pago ou serviço externo pago deve ser ativado automaticamente; ao aproximar-se de limites (50% atenção / 70% contenção / 85% contingência), priorizar sempre a leitura textual (pausando novos áudios ou imagens via configuração se necessário).
 - **Licenciamento de conteúdo:**
-  - `ALM1911` (`docs/bibles/ALM1911.json`, domínio público declarado e hash fixado) é a edição habilitada no artefato web público.
-  - A edição `AA` permanece restrita ao banco SQLite de desenvolvimento local enquanto não houver autorização/registro formal de redistribuição pública. Novas traduções exigem comprovação de licença, arquivo fixado e hash validado antes de inclusão.
+  - `ALM1911` (`docs/bibles/ALM1911.json`, domínio público declarado e hash fixado) continua disponível na leitura.
+  - `BLIVRE` (`docs/bibles/BLIVRE.json`, CC BY 4.0, hash fixado) entra no artefato web público. A tela de versões mostra Diego Santos, Mario Sérgio, Marco Teles e a licença. A pessoa escolhe a versão em que lê o devocional, a Bíblia e os recados.
+  - Durante a fase beta, até a sua conclusão em 2027, há autorização para usar **AA**, **NVI**, **ARA** e **ARC**. A inclusão de cada uma no artefato publicado continua exigindo arquivo fixado e hash validado. Hoje a `AA` está só no SQLite local; **ARA**, **ARC** e **NVI** só entram na leitura do teste fechado quando o arquivo já está em `docs/bibles/licensed/`.
   - Fontes `Lora` e `Inter` mantêm suas licenças SIL OFL distribuídas em `apps/web/public/licenses` (conferido automaticamente no build).
   - Todo devocional publicado exige revisão humana identificada (`reviewedBy`) e registro de origem/licença (`credit`, `licenseEvidence`).
 - **Privacidade e dados sensíveis (LGPD):**

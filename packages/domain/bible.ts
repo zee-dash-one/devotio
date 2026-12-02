@@ -96,11 +96,13 @@ function staticEdition(transport: BibleTransport, version: BibleVersion, base: s
     },
   };
 }
+const bibleVersionOrder = ["blivre", "aa", "alm1911", "ara", "arc", "nvi"] as const;
 export function createBibleRepository(transport: BibleTransport, legacy?: BibleReaderRepository, licensed: { version: BibleVersion; base: string }[] = []): BibleRepository {
   const staticReader = staticEdition(transport, "alm1911", alm1911Base, true);
   const extras = new Map(licensed.map(item => [item.version, staticEdition(transport, item.version, item.base, false)]));
+  const present = new Set<BibleVersion>([...(legacy ? ["aa" as const] : []), "alm1911", ...licensed.map(item => item.version)]);
   return {
-    versions: [...(legacy ? ["aa" as const] : []), "alm1911" as const, ...licensed.map(item => item.version)],
+    versions: bibleVersionOrder.filter(version => present.has(version)),
     forVersion(version: BibleVersion) {
       if (version === "alm1911") return staticReader;
       const extra = extras.get(version);

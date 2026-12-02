@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dateSchema, editorialTextSchema } from "./validators";
+import { blivreCredit, type BibleVersion } from "./validators/bible";
 import { bibleSelectionSchema } from "./sharing";
 import { dateInZone } from "./reading";
 
@@ -34,8 +35,9 @@ export function shiftEditorialMonth(month: string, offset: number) {
 }
 export const scriptureLicense = "ARC1911 · arquivo fornecido pelo mantenedor; inclusão pública autorizada em 09/10/2026.";
 export const localAaLicense = "AA · ABíbliaDigital; uso no ambiente local. Distribuição pública depende de validação de licença.";
-export function scriptureLicenseForVersion(version: "aa" | "alm1911" | "ara" | "arc" | "nvi") {
+export function scriptureLicenseForVersion(version: BibleVersion) {
   if (version === "alm1911") return scriptureLicense;
   if (version === "aa") return localAaLicense;
+  if (version === "blivre") return blivreCredit;
   return "Texto sob licença restrita ao teste fechado; não distribuir.";
 }

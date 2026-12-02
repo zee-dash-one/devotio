@@ -99,4 +99,16 @@ assert.equal(search.length, verseCount);
 assert.ok(cache.every(({ url }) => !url.includes("bibles/")), "Corpus não pertence ao precache do shell");
 for (const asset of assets.filter(name => name.endsWith(".js")))
   assert.ok(!(await read(`assets/${asset}`)).includes("No principio creou Deus os céus e a terra."), "Não empacotar o corpus no JavaScript");
-console.log("ALM1911 no build público: 66 livros, 1.189 capítulos, 31.101 versículos; corpus fora do JS/precache.");
+const blivreEdition = JSON.parse(await read("bibles/blivre/edition.json"));
+assert.equal(blivreEdition.version, "blivre");
+assert.equal(blivreEdition.books, 66);
+const blivreCatalog = bibleCatalogSchema.parse(JSON.parse(await read(`bibles/blivre/${blivreEdition.revision}/catalog.json`)));
+assert.equal(blivreCatalog.version, "blivre");
+assert.match(blivreCatalog.source, /CC BY 4\.0/);
+assert.equal(blivreCatalog.verses, blivreEdition.verses);
+const blivreGenesis = JSON.parse(await read(`bibles/blivre/${blivreEdition.revision}/gn/1.json`));
+assert.equal(blivreGenesis.version, "blivre");
+assert.match(blivreGenesis.verses[0].text, /princípio/i);
+for (const asset of assets.filter(name => name.endsWith(".js")))
+  assert.ok(!(await read(`assets/${asset}`)).includes(blivreGenesis.verses[0].text), "Não empacotar a Bíblia Livre no JavaScript");
+console.log(`ALM1911 no build público: 66 livros, 1.189 capítulos, 31.101 versículos; Bíblia Livre: ${blivreEdition.verses} versículos; corpus fora do JS/precache.`);

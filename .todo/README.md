@@ -6,10 +6,11 @@
 
 - [01 — Imagem limitada pelo texto](01-imagem-limite-texto.md)
 - [02 — Superusuário e gestão de contas](02-superusuario.md)
+- [03 — Bíblia Livre como leitura padrão na homologação](03-versoes-homol.md)
 
 ## Decisões abertas
 
-Nenhuma decisão pendente no momento.
+- [03](03-versoes-homol.md): a Bíblia Livre entra na leitura. A pessoa escolhe a versão e lê nela o devocional, a Bíblia e os recados. O papel "mais fácil de ler" segue sem fonte. O papel mais literal fica na Almeida 1911. Pe. Matos Soares não entra neste passo.
 
 ## Como operar este quadro
 

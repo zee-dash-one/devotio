@@ -1,15 +1,19 @@
 import { z } from "zod";
 
-export const bibleVersionSchema = z.enum(["aa", "alm1911", "ara", "arc", "nvi"]);
+export const bibleVersionSchema = z.enum(["aa", "alm1911", "ara", "arc", "nvi", "blivre"]);
 export type BibleVersion = z.infer<typeof bibleVersionSchema>;
 export const licensedBibleVersions = ["ara", "arc", "nvi"] as const;
+export const publicReadingVersions = ["blivre"] as const;
 export const bibleVersionNames: Record<BibleVersion, string> = {
   aa: "Almeida Atualizada (AA)",
   alm1911: "Almeida Revista e Corrigida 1911 (ARC1911)",
   ara: "Almeida Revista e Atualizada (ARA)",
   arc: "Almeida Revista e Corrigida (ARC)",
   nvi: "Nova Versão Internacional (NVI)",
+  blivre: "Meio-termo · Bíblia Livre",
 };
+export const blivreCredit = "Bíblia Livre (BLIVRE). Diego Santos, Mario Sérgio e Marco Teles. Licença CC BY 4.0. Fonte: damarals/biblias, data/canonical/BLIVRE, commit f20b8e7a63d0e8090701128a55e83ae992db081b.";
+export const blivreRevision = "adb8b30e32aaa33adca48ec537fb205388a892e76ee89eb03830d8ba46dd8deb";
 export const bibleEditionPointerSchema = z.object({
   version: bibleVersionSchema,
   revision: z.string().regex(/^[a-f0-9]{64}$/),
@@ -61,6 +65,7 @@ export const bibleSearchIndexSchema = z.array(z.tuple([
 ])).max(32000);
 export function resolveBibleVersion(preferred: BibleVersion | undefined, available: readonly BibleVersion[]): BibleVersion {
   if (preferred && available.includes(preferred)) return preferred;
+  if (available.includes("blivre")) return "blivre";
   if (available.includes("aa")) return "aa";
   if (available[0]) return available[0];
   throw new Error("Nenhuma versão bíblica disponível.");

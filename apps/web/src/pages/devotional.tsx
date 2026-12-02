@@ -23,6 +23,7 @@ import {
 import { SelectionMenu } from "./selection-menu";
 import { PUBLIC_APP_URL } from "../config";
 import { shareText } from "../share-text";
+import { useReaderScripture } from "../reader-scripture";
 
 import { DevotionalImages } from "./devotional-images";
 
@@ -81,7 +82,9 @@ function DevotionalContent({
   >(null);
   const [message, setMessage] = useState("");
   const [sharing, setSharing] = useState(false);
-  const verses = devotionalVerses(day);
+  const storedVerses = devotionalVerses(day);
+  const reading = useReaderScripture(day.selection, storedVerses, day.translation);
+  const verses = reading.verses;
   const quote = selection.selection
     ? devotionalQuote(day, selection.selection)
     : null;
@@ -160,7 +163,7 @@ function DevotionalContent({
                 chapter: day.selection.chapter,
                 verse: day.selection.first,
                 verses: selectionVerses(day.selection).join(","),
-                version: day.selection.version,
+                version: reading.version ?? day.selection.version,
               }}
             >
               {day.reference} <BookOpen size={20} aria-hidden="true" />
@@ -169,7 +172,8 @@ function DevotionalContent({
             day.reference
           )}
         </h2>
-        <p className="translation">{day.translation}</p>
+        <p className="translation">{reading.changed ? reading.label : day.translation}</p>
+        {reading.changed && <p className="caption">Escrito na {reading.writtenName}.</p>}
         <div
           className="scripture-text"
           onCopy={(event) => event.preventDefault()}

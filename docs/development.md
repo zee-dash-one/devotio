@@ -1,6 +1,6 @@
 # Ambiente de Desenvolvimento e Scripts
 
-Guia para executar o monorepo em modo local ou conectado. Respeite sempre as regras de execução definidas em [`../AGENTS.md`](../AGENTS.md).
+Guia para executar o monorepo na máquina local ou apontando para a homologação. Local é a máquina; dev é o desenvolvimento nela; homol é o ambiente no ar; prod ainda não existe. Respeite sempre as regras de execução definidas em [`../AGENTS.md`](../AGENTS.md).
 
 ## 1. Requisitos e execução local (SQLite)
 

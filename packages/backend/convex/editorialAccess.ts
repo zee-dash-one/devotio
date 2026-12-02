@@ -4,7 +4,7 @@ import {
   canManageEditorial,
   publicationSchema,
   editorialAuditSchema,
-  editorialSaveSchema, editorialMonthDates, availableEditorialDates, canScheduleDate, publicationMidnight, dateSchema, scriptureLicense, validationMessage, imageTextLimitMessage,
+  editorialSaveSchema, editorialMonthDates, availableEditorialDates, canScheduleDate, publicationMidnight, dateSchema, scriptureLicenseForVersion, validationMessage, imageTextLimitMessage,
 } from "domain/core";
 import { editorialScripture } from "./scriptures";
 import { scriptureSelectionValidator } from "./scriptureValidators";
@@ -90,7 +90,6 @@ export const save = mutation({
       );
     if (draft.mode === "create" && !canScheduleDate(draft.date, Date.now()))
       throw new ConvexError("Escolha hoje ou uma data futura no horário de Brasília.");
-    const selection = draft.selection ?? existing?.selection;
     const quote = draft.selection ? editorialScripture(draft.selection) : null;
     if (!quote && !existing) throw new ConvexError("Escolha o trecho na leitura bíblica.");
     const imageLimit = imageTextLimitMessage({
@@ -99,11 +98,12 @@ export const save = mutation({
       prayerSuggestion: draft.prayerSuggestion,
     });
     if (imageLimit) throw new ConvexError(imageLimit);
+    const selection = draft.selection ?? existing?.selection;
     const input = publicationSchema.parse({
       date: draft.date, reflection: draft.reflection, prayerSuggestion: draft.prayerSuggestion,
       scripture: quote?.text ?? existing?.scripture, reference: quote?.reference ?? existing?.reference,
       translation: quote?.versionName ?? existing?.translation,
-      licenseEvidence: quote ? scriptureLicense : existing?.licenseEvidence,
+      licenseEvidence: quote ? scriptureLicenseForVersion(quote.version) : existing?.licenseEvidence,
       credit: existing?.credit ?? user.name, reviewedBy: user._id,
       publishedAt: publicationMidnight(draft.date),
       reason: draft.mode === "create" ? "Publicação inicial" : draft.reason,

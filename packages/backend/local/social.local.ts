@@ -7,7 +7,6 @@ import {
   assertFriendCapacity,
   assertFriendChange,
   assertFriendRecipient,
-  bibleQuote,
   privateShare,
   shareFingerprint,
   socialCommandSchema,
@@ -219,14 +218,9 @@ export class LocalSocial {
       assertFriendRecipient(this.pair(actor, id), actor, id, this.store.isApproved(id));
       return { id, name: other.name };
     });
-    const chapter = this.store.chapter(
-      input.selection.book,
-      input.selection.chapter,
-      input.selection.version,
-    );
-    if (!chapter) throw new Error("Capítulo não encontrado.");
-    const quote = bibleQuote(chapter, input.selection),
-      id = randomUUID();
+    const quote = this.store.quoteSelection(input.selection);
+    if (!quote) throw new Error("Capítulo não encontrado.");
+    const id = randomUUID();
     const record: ShareRecord = {
       id,
       senderId: actor,

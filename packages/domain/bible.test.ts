@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createBibleRepository } from "./bible";
-import { alm1911DatasetSchema, alm1911Base, alm1911Revision, resolveBibleVersion } from "./validators/bible";
+import { alm1911DatasetSchema, alm1911Base, alm1911Revision, blivreRevision, resolveBibleVersion } from "./validators/bible";
 import { bibleQuote, bibleQuotePath } from "./sharing";
 import { readingPreferencesSchema } from "./preferences";
 import type { BibleChapter, BibleCatalog } from "./reading";
@@ -43,6 +43,15 @@ describe("corpus e leitura por edição", () => {
     [invalid[0], invalid[1]] = [invalid[1], invalid[0]];
     expect(alm1911DatasetSchema.safeParse(invalid).success).toBe(false);
   });
+  it("valida a Bíblia Livre fixada", () => {
+    const livre = readFileSync(new URL("../../docs/bibles/BLIVRE.json", import.meta.url));
+    expect(createHash("sha256").update(livre).digest("hex")).toBe(blivreRevision);
+    const parsed = alm1911DatasetSchema.parse(JSON.parse(livre.toString("utf8")));
+    expect(parsed).toHaveLength(66);
+    expect(parsed.reduce((n, b) => n + b.chapters.length, 0)).toBe(1189);
+    expect(parsed.reduce((n, b) => n + b.chapters.reduce((s, c) => s + c.length, 0), 0)).toBe(31102);
+    expect(parsed[0].chapters[0][0]).toBe("No princípio criou Deus os céus e a terra.");
+  });
   it("deduplica capítulos e conserva no máximo seis com janela atual protegida", async () => {
     const t = setup();
     const [a, b] = await Promise.all([value(t.reader.watchChapter("jo", 1)), value(t.reader.watchChapter("jo", 1))]);
@@ -77,6 +86,8 @@ describe("corpus e leitura por edição", () => {
     const old = { theme: "papyrus", fontSize: 24, mode: "continuous" };
     expect(readingPreferencesSchema.parse(old)).toEqual(old);
     expect(resolveBibleVersion(undefined, ["aa", "alm1911"])).toBe("aa");
+    expect(resolveBibleVersion(undefined, ["aa", "alm1911", "blivre"])).toBe("blivre");
+    expect(resolveBibleVersion("alm1911", ["blivre", "alm1911"])).toBe("alm1911");
     expect(resolveBibleVersion("aa", ["alm1911"])).toBe("alm1911");
     const selection = { book: "gn", chapter: 1, first: 1, last: 1, version: "alm1911" as const };
     const quote = bibleQuote(content("gn", 1), selection);

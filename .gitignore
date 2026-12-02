@@ -40,6 +40,7 @@ packages/**
 !packages/backend/local/social.local.ts
 !packages/backend/local/social.test.ts
 !packages/backend/local/alm1911.local.ts
+!packages/backend/local/blivre.local.ts
 skills-lock.json
 CLAUDE.md
 apps/web/public/bibles/

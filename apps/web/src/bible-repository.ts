@@ -1,8 +1,8 @@
-import { createBibleRepository, alm1911Revision, bibleEditionPointerSchema, licensedBibleVersions, type BibleReaderRepository, type BibleVersion } from "domain/core";
+import { createBibleRepository, alm1911Revision, bibleEditionPointerSchema, licensedBibleVersions, publicReadingVersions, type BibleReaderRepository, type BibleVersion } from "domain/core";
 
 export async function licensedEditions(): Promise<{ version: BibleVersion; base: string }[]> {
   const found: { version: BibleVersion; base: string }[] = [];
-  for (const version of licensedBibleVersions) {
+  for (const version of [...publicReadingVersions, ...licensedBibleVersions]) {
     try {
       const response = await fetch(`/bibles/${version}/edition.json`, { cache: "no-store" });
       if (!response.ok) continue;

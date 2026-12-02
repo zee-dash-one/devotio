@@ -9,6 +9,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LOCAL_SESSION_SECONDS } from "../../domain/local-cache";
 import { alm1911Chapter } from "./alm1911.local";
+import { blivreChapter } from "./blivre.local";
 import { bibleVersionNames, type BibleVersion } from "../../domain/validators/bible";
 import { scriptureLicenseForVersion, editorialMonthDates, availableEditorialDates } from "../../domain/editorial";
 import {
@@ -559,6 +560,7 @@ export class LocalDatabase {
   }
   chapter(abbrev: string, chapter: number, version: BibleVersion = "aa"): BibleChapter | null {
     if (version === "alm1911") return alm1911Chapter(abbrev, chapter);
+    if (version === "blivre") return blivreChapter(abbrev, chapter);
     const row = this.get<{ data: string }>("SELECT data FROM bibleBooks WHERE abbrev=?", abbrev);
     if (!row) return null;
     const book = JSON.parse(row.data) as BibleBook;
