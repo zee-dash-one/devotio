@@ -17,7 +17,7 @@ export interface CliDeps {
 }
 
 const help = `Uso: OPENROUTER_API_KEY=... npm run peregrino:eval -- [opções]
-  --model <id>        modelo a avaliar; repita para comparar (padrão: ${peregrinoModel} e ${peregrinoFallbackModels[0]})
+  --model <id>        modelo a avaliar; repita para comparar (padrão: ${[peregrinoModel, ...peregrinoFallbackModels].join(", ")})
   --passages <n>      quantos trechos usar, de 1 a ${defaultPassages.length} (padrão 4)
   --fields <campo>    reflection, prayer ou both (padrão both)
   --focus <texto>     enfoque enviado em todos os pedidos

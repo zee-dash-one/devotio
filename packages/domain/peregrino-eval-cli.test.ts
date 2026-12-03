@@ -95,10 +95,10 @@ describe("peregrino:eval command", () => {
     expect(t.logs.join("\n")).toMatch(/vendor\/um: 1\/1 concluídos · nota média (9\d|100)/);
   });
 
-  it("uses the Baidu free model and the free router by default and forwards the focus", async () => {
+  it("uses the Baidu free model and both reserves by default and forwards the focus", async () => {
     const t = setup(["--passages", "1", "--fields", "prayer", "--focus", "acolher quem está cansado", "--pause", "0"]);
     expect(await t.run()).toBe(0);
-    expect(new Set(t.sent.map(request => request.body.models[0]))).toEqual(new Set(["baidu/ernie-5.5-flash-preview:free", "openrouter/free"]));
+    expect(new Set(t.sent.map(request => request.body.models[0]))).toEqual(new Set(["baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"]));
     expect(t.sent.every(request => request.body.messages[1].content.includes("acolher quem está cansado"))).toBe(true);
   });
 

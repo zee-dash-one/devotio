@@ -56,14 +56,16 @@ describe("Peregrino request", () => {
   it("asks the Baidu free model first, falls back to the free router and requests JSON", () => {
     expect(peregrinoModel).toBe("baidu/ernie-5.5-flash-preview:free");
     const body = peregrinoRequestBody([{ role: "user", content: "x" }]);
-    expect(body.models).toEqual(["baidu/ernie-5.5-flash-preview:free", "openrouter/free"]);
+    expect(body.models).toEqual(["baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"]);
+    expect(body.models.length).toBeLessThanOrEqual(3);
     expect(body.response_format).toEqual({ type: "json_object" });
-    expect(body.reasoning).toEqual({ effort: "low", exclude: true });
-    expect(body.max_tokens).toBeGreaterThanOrEqual(1000);
+    // Reasoning on made free models burn the whole budget and return an empty answer.
+    expect(body.reasoning).toEqual({ enabled: false });
+    expect(body.max_tokens).toBeGreaterThanOrEqual(3000);
   });
   it("lets the owner override the model and never repeats the fallback", () => {
-    expect(peregrinoRequestBody([], { model: " vendor/model " }).models).toEqual(["vendor/model", "openrouter/free"]);
-    expect(peregrinoRequestBody([], { model: "openrouter/free" }).models).toEqual(["openrouter/free"]);
+    expect(peregrinoRequestBody([], { model: " vendor/model " }).models).toEqual(["vendor/model", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"]);
+    expect(peregrinoRequestBody([], { model: "openrouter/free" }).models).toEqual(["openrouter/free", "nvidia/nemotron-3.5-super-vl:free"]);
     expect(peregrinoRequestBody([], { model: "   " }).models[0]).toBe(peregrinoModel);
   });
   it("accepts the old five stage names from an open tab and maps them to the three new ones", () => {

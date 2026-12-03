@@ -62,7 +62,7 @@ $env:OPENROUTER_API_KEY = "sk-or-..."
 npm run peregrino:eval -- --passages 4
 ```
 
-- Compara por padrão o modelo Baidu gratuito e o `openrouter/free`; use `--model <id>` (repetível) para escolher outros. Cada modelo vai **sozinho**, sem a lista de reserva, para uma falha não ser escondida por outro.
+- Compara por padrão o modelo Baidu gratuito e as duas reservas (Nemotron e `openrouter/free`); use `--model <id>` (repetível) para escolher outros. Cada modelo vai **sozinho**, sem a lista de reserva, para uma falha não ser escondida por outro.
 - Usa trechos que não estão entre os exemplos aprovados, para a cópia aparecer. `--fields reflection|prayer|both`, `--focus "<enfoque>"` e `--pause <ms>` (padrão 3500, para respeitar o limite do plano gratuito) ajustam a rodada. São 3 pedidos por texto, mais retentativas; com 4 trechos e 2 textos em 2 modelos, são uns 48.
 - Grava em `.peregrino-eval/` (ignorado pelo git) um relatório `.md` e os dados `.json`. A nota de 0 a 100 mede só o que o código mede: limite de caracteres, as verificações de voz, o contraste "não é X, mas Y", o vocabulário reformado, a abertura e o "Amém" da oração e a cópia dos exemplos. **Ela não julga a teologia**: leia os textos do relatório.
 - `--show-prompt` mostra as mensagens exatas de cada etapa para o primeiro trecho, sem chave. `--dry` roda sem rede com um modelo de mentira, só para testar o script.

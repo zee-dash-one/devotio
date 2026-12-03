@@ -36,7 +36,7 @@ function KeyForm() {
         <li>Abra <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a> e entre na conta do OpenRouter.</li>
         <li>Crie uma chave. Ela começa com <strong>sk-or-</strong>. Copie na hora: o OpenRouter não mostra a chave inteira outra vez.</li>
         <li>Cole a chave no campo abaixo, sem aspas e sem espaço, e toque em <strong>Salvar chave</strong>. O Devotio guarda a chave só no servidor.</li>
-        <li>O modelo não se escolhe aqui. O Peregrino sempre envia <strong>{peregrinoModel}</strong>, um modelo gratuito da Baidu no OpenRouter. Se ele estiver ocupado ou sair do ar, o OpenRouter usa a rota gratuita como reserva, e se tudo falhar o balão tenta de novo e oferece um botão para forçar mais uma vez.</li>
+        <li>O modelo não se escolhe aqui. O Peregrino sempre envia <strong>{peregrinoModel}</strong>, um modelo gratuito da Baidu no OpenRouter. Se ele estiver ocupado ou sair do ar, o OpenRouter tenta duas reservas gratuitas, o Nemotron e depois a rota gratuita, e se tudo falhar o balão tenta de novo e oferece um botão para forçar mais uma vez.</li>
       </ol>
       <label className="field">
         <span>Modelo</span>

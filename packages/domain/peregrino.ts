@@ -3,9 +3,13 @@ import { dateSchema } from "./validators";
 import { bibleSelectionSchema } from "./sharing";
 import { checkPeregrinoText, peregrinoGuide, pickExamples } from "./peregrino-style";
 
-/** Free Baidu model first; the free router answers when it is busy or retired. */
+/**
+ * Free Baidu model first. When it is busy or retired, OpenRouter tries the reserves in order:
+ * Nemotron (6 of 6 texts in the 2026-12-03 evaluation, steady quality), then the free router.
+ * OpenRouter accepts at most three entries in `models`.
+ */
 export const peregrinoModel = "baidu/ernie-5.5-flash-preview:free";
-export const peregrinoFallbackModels = ["openrouter/free"] as const;
+export const peregrinoFallbackModels = ["nvidia/nemotron-3.5-super-vl:free", "openrouter/free"] as const;
 export const openRouterKeySchema = z.string().trim().min(20).max(256).regex(/^sk-or-[A-Za-z0-9_-]+$/, "Informe uma chave do OpenRouter (começa com sk-or-).");
 export const peregrinoTargetSchema = z.enum(["both", "reflection", "prayer"]);
 export const peregrinoRequestSchema = z.object({
@@ -64,10 +68,12 @@ export function peregrinoRequestBody(messages: { role: "system" | "user"; conten
   const primary = options.model?.trim() || peregrinoModel;
   return {
     models: [primary, ...peregrinoFallbackModels.filter(model => model !== primary)],
-    max_tokens: 1500,
+    // Measured on the real prompt: with reasoning on, free models spent all 1500 tokens thinking and
+    // answered with nothing. Reasoning is off, and the budget leaves room in case a model ignores that.
+    max_tokens: 4000,
     temperature: options.temperature ?? 0.5,
     response_format: { type: "json_object" as const },
-    reasoning: { effort: "low" as const, exclude: true },
+    reasoning: { enabled: false as const },
     messages,
   };
 }
