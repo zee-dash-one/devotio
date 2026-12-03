@@ -86,6 +86,17 @@ const scripturalSubjects = new Set([
   "moises", "davi", "isaias", "jeremias", "ezequiel", "daniel", "salomao", "abraao", "jo", "mateus", "marcos", "lucas", "judas", "neemias", "josue", "pai", "filho",
 ]);
 
+function sharedProblem(body: string): string | null {
+  for (const match of body.matchAll(attribution)) {
+    const name = fold(match[1]).replace(/^(a|o|e|que|mas|porque|pois|como|se|quando) /, "");
+    const known = scripturalSubjects.has(name) || peregrinoAllowedNames.some(allowed => name === fold(allowed) || name.startsWith(fold(allowed) + " ") || name.endsWith(" " + fold(allowed)))
+      || name.split(" ").every(word => scripturalSubjects.has(word) || ["de", "do", "da", "dos", "das"].includes(word));
+    if (!known) return `não credite ideias a ${match[1]}; use só pessoas da lista permitida`;
+  }
+  if (/\b(artigo|capítulo|pergunta|questão)\s+\d+/i.test(body)) return "sem número de artigo ou pergunta";
+  return null;
+}
+
 /**
  * Deterministic checks that do not depend on the model. Returns the first
  * problem as a short Portuguese sentence, or null when the text is acceptable.
@@ -96,12 +107,85 @@ export function checkPeregrinoText(field: StyleField, text: string): string | nu
   // \b does not see accented letters, so the word edges are spelled with Unicode lookarounds.
   if (/(?<![\p{L}])vocês?(?![\p{L}])/iu.test(body)) return "não trate o leitor por você";
   if (field === "reflection" && !/(?<![\p{L}])(nós|nos|nosso|nossa|nossos|nossas)(?![\p{L}])/iu.test(body)) return "use a primeira pessoa do plural (nós)";
-  for (const match of body.matchAll(attribution)) {
-    const name = fold(match[1]).replace(/^(a|o|e|que|mas|porque|pois|como|se|quando) /, "");
-    const known = scripturalSubjects.has(name) || peregrinoAllowedNames.some(allowed => name === fold(allowed) || name.startsWith(fold(allowed) + " ") || name.endsWith(" " + fold(allowed)))
-      || name.split(" ").every(word => scripturalSubjects.has(word) || ["de", "do", "da", "dos", "das"].includes(word));
-    if (!known) return `não credite ideias a ${match[1]}; use só pessoas da lista permitida`;
-  }
-  if (/\b(artigo|capítulo|pergunta|questão)\s+\d+/i.test(body)) return "sem número de artigo ou pergunta";
+  const shared = sharedProblem(body);
+  if (shared) return shared;
   return null;
+}
+
+export interface ApproachExample {
+  reference: string;
+  idea: { title: string; explanation: string };
+  prayer: { title: string; explanation: string };
+}
+
+/**
+ * How the owner approached each passage in an approved devotional, told in the
+ * third person. They show the Peregrino what a good idea looks like (the
+ * contrast, the grace, Christ at the centre) without handing over any text to paste.
+ */
+export const peregrinoApproachExamples: readonly ApproachExample[] = [
+  {
+    reference: "Efésios 2:8–10",
+    idea: { title: "A graça antes de qualquer mérito", explanation: "A abordagem parte de quem toma a iniciativa: o texto mostra que não foi o ser humano quem encontrou o caminho até Deus, mas a graça que o alcançou. Em seguida distingue as boas obras como fruto dessa graça, nunca como causa da salvação, e termina em Cristo, em quem o amor vem antes de qualquer mérito." },
+    prayer: { title: "Livrar-se da ilusão de conquistar o amor de Deus", explanation: "A oração se constrói em torno de um pedido de libertação da ideia de que o amor de Deus se conquista. Passa depois ao pedido de descansar na graça de Cristo e ao desejo de viver em gratidão." },
+  },
+  {
+    reference: "Mateus 6:25–34",
+    idea: { title: "Ansiedade e providência", explanation: "A abordagem contrasta a ansiedade, que sugere que tudo depende das próprias mãos, com a promessa de um Pai que conhece as necessidades dos seus filhos. Esclarece que confiar na providência não é abandonar as responsabilidades, e sim cumpri-las sabendo que o futuro está nas mãos de Deus." },
+    prayer: { title: "Inquietação entregue à providência", explanation: "A oração parte da inquietação concreta do coração e a entrega à providência de Deus. Pede fidelidade para o presente e confiança para o amanhã." },
+  },
+  {
+    reference: "Ezequiel 36:26–27",
+    idea: { title: "O problema está no coração", explanation: "A abordagem sustenta que o maior problema humano não está apenas nas circunstâncias externas, mas no coração inclinado ao pecado. Por isso a esperança não é melhorar hábitos: é a obra regeneradora de Deus, que transforma os desejos e conduz à obediência." },
+    prayer: { title: "Pedir um coração transformado", explanation: "A oração pede que Deus transforme o coração e renove os desejos pelo seu Espírito. Termina pedindo para amar aquilo que agrada a Deus." },
+  },
+  {
+    reference: "Colossenses 3:23–24",
+    idea: { title: "Obediência no trabalho comum", explanation: "A abordagem lembra que nem toda obediência acontece em momentos extraordinários. Mostra que Deus é glorificado no trabalho comum, no cuidado com a família e nas responsabilidades silenciosas, e liga isso à vocação cristã: tudo pode ser feito diante do Senhor e para a sua glória." },
+    prayer: { title: "Fidelidade nas pequenas responsabilidades", explanation: "A oração pede fidelidade nas tarefas pequenas e que o trabalho, as palavras e as atitudes revelem o caráter de Deus." },
+  },
+  {
+    reference: "Romanos 8:38–39",
+    idea: { title: "Segurança na fidelidade de Deus", explanation: "A abordagem desloca a segurança do que se sente para quem Deus é: as circunstâncias mudam e a fé enfrenta lutas, mas o amor de Deus em Cristo permanece. Conclui que quem foi chamado pela graça será guardado até o fim, ideia que a tradição reformada chama de perseverança dos santos." },
+    prayer: { title: "Fortalecer a fé nas promessas", explanation: "A oração pede fortalecimento da fé nas promessas de Deus. Quando as circunstâncias abalarem, pede firmeza no amor eterno de Cristo." },
+  },
+];
+
+export function pickApproachExamples(seed: string, count = 2): ApproachExample[] {
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const start = hash % peregrinoApproachExamples.length;
+  return Array.from({ length: Math.min(count, peregrinoApproachExamples.length) }, (_, index) => peregrinoApproachExamples[(start + index * 2) % peregrinoApproachExamples.length]);
+}
+
+const devotionalVoice = /(?<![\p{L}])(nós|nosso|nossa|nossos|nossas|eu|meu|minha|meus|minhas|amém)(?![\p{L}])/iu;
+
+/**
+ * An idea explains a path; it must not read as text the author could paste. So
+ * the devotional voice is refused here (the opposite of the finished-text check).
+ * The question is the one place that may address the author as "você".
+ */
+export function checkPeregrinoExplanation(text: string, options: { addressesAuthor?: boolean } = {}): string | null {
+  const body = text.trim();
+  if (/\p{Extended_Pictographic}/u.test(body) || /#\p{L}/u.test(body)) return "sem emoji nem hashtag";
+  if (!options.addressesAuthor) {
+    if (/(?<![\p{L}])vocês?(?![\p{L}])/iu.test(body)) return "descreva o caminho em terceira pessoa; não trate ninguém por você";
+    if (devotionalVoice.test(body)) return "descreva o caminho em terceira pessoa; não escreva em voz devocional (nós, eu, Amém)";
+    if (/^(Senhor|Pai|Deus|Ó)[,!]/.test(body)) return "não escreva a oração pronta; explique o que ela pediria e por quê";
+  }
+  return sharedProblem(body);
+}
+
+export function peregrinoIdeasGuide() {
+  return {
+    voz: "Mentor que ajuda o autor a pensar. Descreve caminhos; nunca escreve o devocional.",
+    paragrafo: "Cada ideia tem título curto e UM parágrafo explicativo, em terceira pessoa descritiva (A abordagem parte de…, mostra que…, leva o leitor a…). Não é texto para copiar e colar: sem nós, eu, você nem Amém.",
+    meditacao: "De 3 a 5 abordagens diferentes entre si (por exemplo: o contraste do texto, a doutrina, Cristo no texto, a aplicação pastoral, o contexto bíblico).",
+    oracao: "2 ideias de oração: cada uma explica o que a oração pediria e por quê, sem escrever a oração.",
+    pergunta: "Uma única pergunta ao autor, que o ajude a ampliar, afunilar ou redirecionar as ideias.",
+    vocabulario: peregrinoVocabulary,
+    evitar: peregrinoAvoid,
+    pessoasPermitidas: [...peregrinoAllowedNames, ...peregrinoAllowedDocuments],
+    regras: "Escritura em primeiro lugar, Cristo no centro, graça e não mérito. Só o que o trecho sustenta: sem número, citação literal, data ou fato inventado. Pessoas da lista só por paráfrase.",
+  };
 }

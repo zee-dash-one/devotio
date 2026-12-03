@@ -21,3 +21,4 @@ export * from "./system";
 export * from "./email-login";
 export * from "./peregrino";
 export * from "./peregrino-style";
+export * from "./peregrino-ideas";

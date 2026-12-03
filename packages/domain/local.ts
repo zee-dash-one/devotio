@@ -334,6 +334,16 @@ export function createLocalRepository(storage: LocalCacheStorage, onExpired: () 
         if (!response.ok) throw new Error(value.error ?? "O Peregrino não respondeu a tempo. Tente novamente em instantes.");
         return value as { reflection?: string; prayerSuggestion?: string; model: string };
       },
+      peregrinoExplore: async (input) => {
+        const response = await fetch("/__local/peregrino-explore", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+          headers: { "Content-Type": "application/json", "X-Devotio-Profile": profileId },
+          body: JSON.stringify(input), signal: AbortSignal.timeout(75000),
+        });
+        const value = await response.json() as { error?: string; ideas?: unknown[]; prayers?: unknown[]; question?: string; model?: string };
+        if (!response.ok || !value.ideas || !value.prayers || !value.question) throw new Error(value.error ?? "O Peregrino não respondeu a tempo. Tente novamente em instantes.");
+        return value as never;
+      },
       peregrinoStep: async (input) => {
         const response = await fetch("/__local/peregrino-step", {
           method: "POST", credentials: "same-origin", cache: "no-store",

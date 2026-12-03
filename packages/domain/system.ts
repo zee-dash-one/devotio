@@ -101,4 +101,6 @@ export interface SystemRepository {
   peregrinoStatus(): Promise<{ configured: boolean; model: string }>;
   peregrinoSuggest(input: { selection?: import("./sharing").BibleSelection; date?: string; reflection?: string; prayerSuggestion?: string; focus?: string; target: import("./peregrino").PeregrinoTarget }): Promise<{ reflection?: string; prayerSuggestion?: string; model: string }>;
   peregrinoStep(input: { selection?: import("./sharing").BibleSelection; date?: string; focus?: string; field: import("./peregrino").PeregrinoField; stage: import("./peregrino").PeregrinoStage; text?: string; notes?: string }): Promise<{ text: string; notes: string; thinking: string }>;
+  /** One round of the mentor flow: ideas for the meditation, two prayer ideas and a question. Never finished text. */
+  peregrinoExplore(input: import("./peregrino-ideas").PeregrinoExploreInput): Promise<import("./peregrino-ideas").PeregrinoIdeas & { model: string }>;
 }

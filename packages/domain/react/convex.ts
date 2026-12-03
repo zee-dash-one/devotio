@@ -140,6 +140,7 @@ export function createConvexRepository(client: ConvexReactClient): Repository {
       peregrinoStatus: () => safe(client.query(makeFunctionReference<"query", Record<string, never>, { configured: boolean; model: string }>("peregrino:status"), {})),
       peregrinoSuggest: (input) => safe(client.action(makeFunctionReference<"action", typeof input, { reflection?: string; prayerSuggestion?: string; model: string }>("peregrino:suggest"), input)),
       peregrinoStep: (input) => safe(client.action(makeFunctionReference<"action", typeof input, { text: string; notes: string; thinking: string }>("peregrino:step"), input)),
+      peregrinoExplore: (input) => safe(client.action(makeFunctionReference<"action", typeof input, import("../peregrino-ideas").PeregrinoIdeas & { model: string }>("peregrino:explore"), input)),
     },
     async setTick(itemId, checked) {
       await safe(client.mutation(refs.tick, { itemId, checked }));
