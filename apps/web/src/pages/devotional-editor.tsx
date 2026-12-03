@@ -319,11 +319,7 @@ function EditorForm({
           </Button>
         </div>
       </form>
-      <PeregrinoPanel
-        selection={draft.selection}
-        date={existing?.date}
-        onApply={patch => change(patch)}
-      />
+      <PeregrinoPanel selection={draft.selection} date={existing?.date} />
       <BiblePickerButton
         type="button"
         aria-label="Rever seleção na Bíblia"

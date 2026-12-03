@@ -179,3 +179,54 @@ body:has(.devotional-editor) {
 .peregrino-result p {
   white-space: pre-line;
 }
+
+.peregrino-panel {
+  width: min(36rem, calc(100vw - 32px));
+  max-height: min(78vh, 44rem);
+  overflow-y: auto;
+}
+
+.peregrino-ideas h3,
+.peregrino-answer h3 {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+
+.peregrino-ideas ol,
+.peregrino-ideas ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peregrino-idea {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.peregrino-idea h4 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.peregrino-idea p {
+  margin: 0 0 8px;
+}
+
+.peregrino-path {
+  padding: 8px 12px;
+  border-left: 3px solid var(--ink);
+}
+
+.peregrino-answer textarea {
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .peregrino-panel {
+    max-height: 70vh;
+  }
+}

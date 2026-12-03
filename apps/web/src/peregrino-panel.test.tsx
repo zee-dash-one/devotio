@@ -1,146 +1,174 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Repository, SystemRepository } from "domain/core";
+import type { PeregrinoExploreInput, Repository, SystemRepository } from "domain/core";
 import { AppContext, type AppContextValue } from "./context";
 import { PeregrinoPanel } from "./pages/peregrino-panel";
+import type { ExploreResult } from "./pages/peregrino-explore";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-type Step = { field: "reflection" | "prayer"; stage: string; text?: string };
-const answer = (input: Step) => ({ text: `${input.field === "prayer" ? "Oração" : "Meditação"} ${input.stage}`, notes: "", thinking: `feito ${input.stage}` });
+const make = (tag: string): ExploreResult => ({
+  ideas: [1, 2, 3, 4].map(number => ({ title: `Ideia ${tag}${number}`, explanation: `A abordagem ${tag}${number} descreve um caminho para o trecho.` })),
+  prayers: [1, 2].map(number => ({ title: `Oração ${tag}${number}`, explanation: `A oração ${tag}${number} pediria algo ligado ao trecho.` })),
+  question: `Pergunta ${tag}: quem vai ler?`,
+  model: "m",
+});
 
-function setup(step: (input: Step, call: number) => unknown = answer, configured = true, superuser = true) {
+function setup(script?: (input: PeregrinoExploreInput, call: number) => ExploreResult | Promise<ExploreResult>, options: { configured?: boolean; superuser?: boolean; ready?: boolean } = {}) {
   let calls = 0;
-  const peregrinoStep = vi.fn(async (input: Step) => { calls += 1; return step(input, calls) as ReturnType<typeof answer>; });
-  const system = { peregrinoStatus: vi.fn().mockResolvedValue({ configured, model: "x" }), peregrinoStep } as unknown as SystemRepository;
-  const onApply = vi.fn();
-  const value = { repository: { system } as unknown as Repository, pilotAccess: { status: "approved", editorial: true, superuser }, configured: true, loading: false, userKey: "me", onLogin: vi.fn(), onLogout: vi.fn() } as unknown as AppContextValue;
+  const peregrinoExplore = vi.fn(async (input: PeregrinoExploreInput) => { calls += 1; return script ? script(input, calls) : make(`R${calls}-`); });
+  const system = { peregrinoStatus: vi.fn().mockResolvedValue({ configured: options.configured ?? true, model: "x" }), peregrinoExplore } as unknown as SystemRepository;
+  const value = { repository: { system } as unknown as Repository, pilotAccess: { status: "approved", editorial: true, superuser: options.superuser ?? false }, configured: true, loading: false, userKey: "me", onLogin: vi.fn(), onLogout: vi.fn() } as unknown as AppContextValue;
   render(
     <AppContext.Provider value={value}>
-      <PeregrinoPanel selection={{ book: "jo", chapter: 1, first: 1, last: 1, version: "alm1911" } as never} onApply={onApply} pause={async () => {}} />
+      <PeregrinoPanel {...(options.ready === false ? {} : { date: "2026-10-04" })} pause={async () => {}} />
     </AppContext.Provider>,
   );
-  return { peregrinoStep, onApply };
+  return { peregrinoExplore };
 }
-const openBalloon = async () => { fireEvent.click(screen.getByRole("button", { name: "Peregrino" })); await screen.findByRole("dialog", { name: "Peregrino" }); };
-const start = async (name: string) => { await openBalloon(); fireEvent.click(await screen.findByRole("button", { name })); };
+const openPanel = async () => { fireEvent.click(screen.getByRole("button", { name: "Peregrino" })); return screen.findByRole("dialog", { name: /Peregrino/ }); };
+const start = async () => { await openPanel(); fireEvent.click(await screen.findByRole("button", { name: "Trazer ideias" })); await screen.findByRole("region", { name: "Ideias para a meditação" }); };
 
-describe("balão do Peregrino", () => {
-  it("prepara os dois textos em três etapas cada e mostra os botões de envio", async () => {
-    const { peregrinoStep } = setup();
-    await start("Prepara os dois");
-    const reflection = await screen.findByRole("region", { name: "Meditação" });
-    const prayer = screen.getByRole("region", { name: "Oração" });
-    expect(peregrinoStep).toHaveBeenCalledTimes(6);
-    expect(within(reflection).getByText("Meditação polish")).toBeTruthy();
-    expect(within(reflection).getByText(/\/500/)).toBeTruthy();
-    expect(within(prayer).getByText(/\/250/)).toBeTruthy();
-    for (const region of [reflection, prayer]) {
-      for (const name of ["Usar na meditação", "Usar na oração", "Copiar", "Refazer só esta"]) expect(within(region).getByRole("button", { name })).toBeTruthy();
-    }
-  });
-
-  it("envia cada texto para a meditação ou para a oração, inclusive trocado de campo", async () => {
-    const { onApply } = setup();
-    await start("Prepara os dois");
-    const reflection = await screen.findByRole("region", { name: "Meditação" });
-    const prayer = screen.getByRole("region", { name: "Oração" });
-    fireEvent.click(within(reflection).getByRole("button", { name: "Usar na meditação" }));
-    expect(onApply).toHaveBeenLastCalledWith({ reflection: "Meditação polish" });
-    expect(screen.getByText(/Texto enviado para a meditação/)).toBeTruthy();
-    fireEvent.click(within(prayer).getByRole("button", { name: "Usar na oração" }));
-    expect(onApply).toHaveBeenLastCalledWith({ prayerSuggestion: "Oração polish" });
-    fireEvent.click(within(reflection).getByRole("button", { name: "Usar na oração" }));
-    expect(onApply).toHaveBeenLastCalledWith({ prayerSuggestion: "Meditação polish" });
-    fireEvent.click(within(prayer).getByRole("button", { name: "Usar na meditação" }));
-    expect(onApply).toHaveBeenLastCalledWith({ reflection: "Oração polish" });
-    expect(onApply).toHaveBeenCalledTimes(4);
-  });
-
-  it("copia o texto", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+describe("painel do Peregrino como mentor", () => {
+  it("traz as ideias, as orações e a pergunta, sem texto pronto nem botões de colar", async () => {
     setup();
-    await start("Prepara a oração");
-    fireEvent.click(within(await screen.findByRole("region", { name: "Oração" })).getByRole("button", { name: "Copiar" }));
-    await screen.findByText("Texto copiado.");
-    expect(writeText).toHaveBeenCalledWith("Oração polish");
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    const dialog = await openPanel();
+    expect(dialog.textContent).toContain("Eu não escrevo o devocional");
+    fireEvent.click(await screen.findByRole("button", { name: "Trazer ideias" }));
+    const ideas = await screen.findByRole("region", { name: "Ideias para a meditação" });
+    expect(within(ideas).getAllByRole("heading", { level: 4 })).toHaveLength(4);
+    expect(within(ideas).getByText("A abordagem R1-1 descreve um caminho para o trecho.")).toBeTruthy();
+    const prayers = screen.getByRole("region", { name: "Ideias de oração" });
+    expect(within(prayers).getAllByRole("heading", { level: 4 })).toHaveLength(2);
+    const question = screen.getByRole("region", { name: "Pergunta do Peregrino" });
+    expect(question.textContent).toContain("Pergunta R1-: quem vai ler?");
+    expect(screen.getByRole("dialog").textContent).toContain("Rodada 1 de 5");
+    for (const name of ["Usar na meditação", "Usar na oração", "Copiar", "Refazer só esta", "Usar sugestão"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("envia o enfoque na primeira rodada", async () => {
+    const { peregrinoExplore } = setup();
+    await openPanel();
+    fireEvent.change(await screen.findByLabelText("Enfoque, se quiser"), { target: { value: "acolher quem está cansado" } });
+    fireEvent.click(screen.getByRole("button", { name: "Trazer ideias" }));
+    await screen.findByRole("region", { name: "Ideias para a meditação" });
+    expect(peregrinoExplore).toHaveBeenCalledWith({ date: "2026-10-04", focus: "acolher quem está cansado", rounds: [] });
+  });
+
+  it("muda a rodada pela direção escolhida, com a resposta e o histórico, e limpa o campo", async () => {
+    const { peregrinoExplore } = setup();
+    await start();
+    const answer = screen.getByLabelText("Sua resposta, se quiser") as HTMLTextAreaElement;
+    fireEvent.change(answer, { target: { value: "para quem está em crise" } });
+    expect(screen.getByText("23/400")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Afunilar" }));
+    await screen.findByText("Pergunta R2-: quem vai ler?");
+    expect(peregrinoExplore).toHaveBeenLastCalledWith({
+      date: "2026-10-04", direction: "narrow", answer: "para quem está em crise",
+      rounds: [{ ideas: ["Ideia R1-1", "Ideia R1-2", "Ideia R1-3", "Ideia R1-4"], prayers: ["Oração R1-1", "Oração R1-2"], question: "Pergunta R1-: quem vai ler?", answer: "para quem está em crise", direction: "narrow" }],
+    });
+    expect(screen.getByRole("dialog").textContent).toContain("Rodada 2 de 5");
+    expect((screen.getByLabelText("Sua resposta, se quiser") as HTMLTextAreaElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Redirecionar" }));
+    await screen.findByText("Pergunta R3-: quem vai ler?");
+    expect(peregrinoExplore.mock.calls[2][0]).toMatchObject({ direction: "redirect" });
+    expect(peregrinoExplore.mock.calls[2][0]).not.toHaveProperty("answer");
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar" }));
+    await screen.findByText("Pergunta R4-: quem vai ler?");
+    expect(peregrinoExplore.mock.calls[3][0].rounds).toHaveLength(3);
+  });
+
+  it("deixa marcar um caminho uma única vez e o leva às rodadas seguintes", async () => {
+    const { peregrinoExplore } = setup();
+    await start();
+    const buttons = screen.getAllByRole("button", { name: "Este caminho" });
+    expect(buttons).toHaveLength(4);
+    fireEvent.click(buttons[1]);
+    expect(await screen.findByText("Ideia R1-2", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Caminho escolhido");
+    expect(screen.queryByRole("button", { name: "Este caminho" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Afunilar" }));
+    await screen.findByText("Pergunta R2-: quem vai ler?");
+    expect(peregrinoExplore.mock.calls[1][0]).toMatchObject({ path: "Ideia R1-2" });
+    expect(screen.queryByRole("button", { name: "Este caminho" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Ideia R1-2");
+  });
+
+  it("recomeça do zero e libera de novo a marca do caminho", async () => {
+    const { peregrinoExplore } = setup();
+    await start();
+    fireEvent.click(screen.getAllByRole("button", { name: "Este caminho" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Recomeçar" })[0]);
+    expect(await screen.findByRole("button", { name: "Trazer ideias" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Ideias para a meditação" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Trazer ideias" }));
+    await screen.findByRole("region", { name: "Ideias para a meditação" });
+    expect(peregrinoExplore.mock.calls.at(-1)?.[0]).toEqual({ date: "2026-10-04", rounds: [] });
+    expect(screen.getAllByRole("button", { name: "Este caminho" })).toHaveLength(4);
   });
 
   it("tenta de novo sozinho e mostra a tentativa", async () => {
-    const { peregrinoStep } = setup((input, call) => { if (call <= 2) throw new Error("Parou na escrita da meditação: chamada ao modelo."); return answer(input); });
-    await start("Prepara a meditação");
-    await screen.findByRole("region", { name: "Meditação" });
-    expect(peregrinoStep).toHaveBeenCalledTimes(5);
+    const { peregrinoExplore } = setup((_input, call) => { if (call <= 2) throw new Error("Parou ao montar as ideias: chamada ao modelo."); return make("OK-"); });
+    await start();
+    expect(peregrinoExplore).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("depois de três falhas pausa com os botões e deixa forçar mais uma vez", async () => {
+  it("depois de três falhas pausa com a causa e deixa forçar mais uma vez", async () => {
     let broken = true;
-    const { peregrinoStep } = setup((input) => { if (broken && input.stage === "review") throw new Error("Parou na revisão da meditação: chamada ao modelo. O Peregrino está com muitas solicitações agora."); return answer(input); });
-    await start("Prepara a meditação");
+    const { peregrinoExplore } = setup(() => { if (broken) throw new Error("Parou ao montar as ideias: chamada ao modelo. O Peregrino está com muitas solicitações agora."); return make("F-"); });
+    await openPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "Trazer ideias" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Parei depois de 3 tentativas");
     expect(alert.textContent).toContain("muitas solicitações");
-    expect(screen.getByRole("button", { name: "Usar o que já tenho" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Recomeçar" })).toBeTruthy();
-    const before = peregrinoStep.mock.calls.length;
+    expect(screen.queryByRole("button", { name: "Voltar às ideias" })).toBeNull();
+    const before = peregrinoExplore.mock.calls.length;
     broken = false;
     fireEvent.click(screen.getByRole("button", { name: "Tentar mais uma vez" }));
-    await screen.findByRole("region", { name: "Meditação" });
-    expect(peregrinoStep.mock.calls.slice(before).map(call => call[0].stage)).toEqual(["review", "polish"]);
-    expect(peregrinoStep.mock.calls[before][0].text).toBe("Meditação draft");
+    await screen.findByRole("region", { name: "Ideias para a meditação" });
+    expect(peregrinoExplore.mock.calls.length - before).toBe(1);
   });
 
-  it("aceita o rascunho quando a revisão não sai e avisa que é rascunho", async () => {
-    setup((input) => { if (input.stage !== "draft") throw new Error("Parou: chamada ao modelo."); return answer(input); });
-    await start("Prepara a meditação");
+  it("volta às ideias anteriores quando a rodada seguinte falha", async () => {
+    setup((_input, call) => { if (call === 1) return make("A-"); throw new Error("Parou ao montar as ideias: chamada ao modelo."); });
+    await start();
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar" }));
     await screen.findByRole("alert");
-    fireEvent.click(screen.getByRole("button", { name: "Usar o que já tenho" }));
-    const reflection = await screen.findByRole("region", { name: "Meditação" });
-    expect(within(reflection).getByText("Meditação draft")).toBeTruthy();
-    expect(within(reflection).getByText(/rascunho, sem a revisão/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar às ideias" }));
+    expect(await screen.findByText("Pergunta A-: quem vai ler?")).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toContain("Rodada 1 de 5");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("não oferece o rascunho quando nem a escrita saiu e recomeça do zero", async () => {
-    let healthy = false;
-    const { peregrinoStep } = setup((input) => { if (!healthy) throw new Error("Parou na escrita: chamada ao modelo."); return answer(input); });
-    await start("Prepara a oração");
-    await screen.findByRole("alert");
-    expect(screen.queryByRole("button", { name: "Usar o que já tenho" })).toBeNull();
-    healthy = true;
-    const before = peregrinoStep.mock.calls.length;
+  it("para na quinta rodada e só oferece recomeçar", async () => {
+    const { peregrinoExplore } = setup();
+    await start();
+    for (let round = 2; round <= 4; round += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Ampliar" }));
+      await screen.findByText(`Pergunta R${round}-: quem vai ler?`);
+    }
+    // On the fifth round the question gives way to the limit message.
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar" }));
+    await screen.findByText(/Chegamos a 5 rodadas/);
+    expect(screen.getByRole("dialog").textContent).toContain("Rodada 5 de 5");
+    expect(screen.queryByRole("region", { name: "Pergunta do Peregrino" })).toBeNull();
+    for (const name of ["Ampliar", "Afunilar", "Redirecionar"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByLabelText("Sua resposta, se quiser")).toBeNull();
+    expect(peregrinoExplore).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByRole("button", { name: "Recomeçar" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Prepara a oração" }));
-    await screen.findByRole("region", { name: "Oração" });
-    expect(peregrinoStep.mock.calls[before][0].stage).toBe("draft");
+    expect(await screen.findByRole("button", { name: "Trazer ideias" })).toBeTruthy();
   });
 
-  it("refaz só um dos textos e mantém o outro", async () => {
-    const { peregrinoStep } = setup();
-    await start("Prepara os dois");
-    const prayer = await screen.findByRole("region", { name: "Oração" });
-    const before = peregrinoStep.mock.calls.length;
-    fireEvent.click(within(prayer).getByRole("button", { name: "Refazer só esta" }));
-    await waitFor(() => expect(peregrinoStep.mock.calls.length - before).toBe(3));
-    expect(peregrinoStep.mock.calls.slice(before).every(call => call[0].field === "prayer")).toBe(true);
-    expect(screen.getByRole("region", { name: "Meditação" })).toBeTruthy();
-  });
-
-  it("volta ao início em Pedir de outro jeito", async () => {
-    setup();
-    await start("Prepara a meditação");
-    await screen.findByRole("region", { name: "Meditação" });
-    fireEvent.click(screen.getByRole("button", { name: "Pedir de outro jeito" }));
-    expect(await screen.findByRole("button", { name: "Prepara a meditação" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Meditação" })).toBeNull();
-  });
-
-  it("sem chave não oferece pedidos", async () => {
-    setup(answer, false, false);
-    await openBalloon();
-    await waitFor(() => expect(screen.getByRole("dialog", { name: "Peregrino" }).textContent).toContain("Peça a um superusuário"));
-    expect(screen.queryByRole("button", { name: "Prepara a meditação" })).toBeNull();
+  it("pede o trecho antes e sem chave não oferece pedidos", async () => {
+    setup(undefined, { ready: false });
+    await openPanel();
+    expect(screen.getByRole("dialog").textContent).toContain("Escolha o trecho na Bíblia");
+    expect(screen.queryByRole("button", { name: "Trazer ideias" })).toBeNull();
+    cleanup();
+    setup(undefined, { configured: false });
+    await openPanel();
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("Peça a um superusuário"));
+    expect(screen.queryByRole("button", { name: "Trazer ideias" })).toBeNull();
   });
 });

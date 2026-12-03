@@ -31,12 +31,12 @@ function KeyForm() {
       void system.setOpenRouterKey(parsed.data).then(() => { setKey(""); setConfigured(true); setNotice("Chave salva. Ela não volta a ser exibida."); }).catch(cause => setError(validationMessage(cause))).finally(() => setBusy(false));
     }}>
       <h1>Peregrino e chave do OpenRouter</h1>
-      <p>O ícone do Peregrino, no cadastro e na edição do devocional, abre um balão para pedir a meditação, a oração ou as duas. Esta tela é só para o superusuário guardar a chave.</p>
+      <p>O ícone do Peregrino, no cadastro e na edição do devocional, abre um painel que traz ideias de como abordar o trecho e ideias de oração; o Peregrino não escreve o devocional. Esta tela é só para o superusuário guardar a chave.</p>
       <ol className="peregrino-steps">
         <li>Abra <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a> e entre na conta do OpenRouter.</li>
         <li>Crie uma chave. Ela começa com <strong>sk-or-</strong>. Copie na hora: o OpenRouter não mostra a chave inteira outra vez.</li>
         <li>Cole a chave no campo abaixo, sem aspas e sem espaço, e toque em <strong>Salvar chave</strong>. O Devotio guarda a chave só no servidor.</li>
-        <li>O modelo não se escolhe aqui. O Peregrino sempre envia <strong>{peregrinoModel}</strong>, um modelo gratuito da Baidu no OpenRouter. Se ele estiver ocupado ou sair do ar, o OpenRouter tenta duas reservas gratuitas, o Nemotron e depois a rota gratuita, e se tudo falhar o balão tenta de novo e oferece um botão para forçar mais uma vez.</li>
+        <li>O modelo não se escolhe aqui. O Peregrino sempre envia <strong>{peregrinoModel}</strong>, um modelo gratuito da Baidu no OpenRouter. Se ele estiver ocupado ou sair do ar, o OpenRouter tenta duas reservas gratuitas, o Nemotron e depois a rota gratuita, e se tudo falhar o painel tenta de novo e oferece um botão para forçar mais uma vez.</li>
       </ol>
       <label className="field">
         <span>Modelo</span>

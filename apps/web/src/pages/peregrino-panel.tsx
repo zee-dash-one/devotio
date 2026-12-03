@@ -1,57 +1,57 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Feather } from "lucide-react";
-import { peregrinoLimit, peregrinoSelection, peregrinoStageName, peregrinoStages, type BibleSelection, type PeregrinoField, type PeregrinoTarget } from "domain/core";
+import { exploreRoundLimitMessage, ideasLimits, peregrinoDirectionLabels, peregrinoDirections, peregrinoSelection, type BibleSelection } from "domain/core";
 import { useApp } from "../context";
 import { ErrorMessage } from "../components";
 import { Button, IconButton } from "../ui/button";
-import { copyText } from "../share-text";
-import { createPeregrinoRun, stageAttempts, type RunSnapshot } from "./peregrino-run";
+import { createPeregrinoExplore, exploreAttempts, type ExploreState } from "./peregrino-explore";
 
-const questions: { target: PeregrinoTarget; label: string }[] = [
-  { target: "reflection", label: "Prepara a meditação" },
-  { target: "prayer", label: "Prepara a oração" },
-  { target: "both", label: "Prepara os dois" },
-];
-const fieldLabel: Record<PeregrinoField, string> = { reflection: "Meditação", prayer: "Oração" };
-const idle: RunSnapshot = { phase: "idle", trace: [], results: {}, paused: null };
+const idle: ExploreState = { phase: "idle", round: 0, current: null, path: null, attempt: 0, paused: null, limitReached: false };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
-export function PeregrinoPanel({ selection, date, onApply, pause = sleep }: {
+/**
+ * Peregrino as a mentor. It never hands over finished text: each round brings ideas
+ * for the meditation, ideas for the prayer and one question, and the author steers
+ * the next round by answering it.
+ */
+export function PeregrinoPanel({ selection, date, pause = sleep }: {
   selection?: BibleSelection;
   date?: string;
   /** Wait between automatic tries. Tests replace it so they do not really wait. */
   pause?: (ms: number) => Promise<void>;
-  onApply(patch: { reflection?: string; prayerSuggestion?: string }): void;
 }) {
   const app = useApp();
   const system = app.repository?.system;
   const titleId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
-  const balloonRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [focus, setFocus] = useState("");
-  const [notice, setNotice] = useState("");
-  const [state, setState] = useState<RunSnapshot>(idle);
-  const latest = useRef({ selection, date, focus, system });
-  latest.current = { selection, date, focus, system };
+  const [answer, setAnswer] = useState("");
+  const [state, setState] = useState<ExploreState>(idle);
+  const latest = useRef({ selection, date, system });
+  latest.current = { selection, date, system };
   const ready = Boolean(selection || date);
 
-  const run = useMemo(() => createPeregrinoRun({
+  const run = useMemo(() => createPeregrinoExplore({
     sleep: ms => pause(ms),
     onChange: setState,
-    step: input => {
-      const { selection: chosen, date: day, focus: enfoque, system: current } = latest.current;
-      return current!.peregrinoStep({
-        selection: chosen ? peregrinoSelection(chosen) : undefined,
-        date: day,
-        ...(enfoque.trim() ? { focus: enfoque.trim() } : {}),
-        ...input,
-      });
+    explore: input => {
+      const { selection: chosen, date: day, system: current } = latest.current;
+      return current!.peregrinoExplore({ selection: chosen ? peregrinoSelection(chosen) : undefined, date: day, ...input });
     },
-  }), []);
+  }), [pause]);
   useEffect(() => () => run.cancel(), [run]);
+  // A new round brings the panel back to the top.
+  useEffect(() => { panelRef.current?.scrollTo?.({ top: 0 }); }, [state.round]);
+  // The answer is cleared as the round is sent, so the old text never shows next to new ideas.
+  function nextRound(direction: (typeof peregrinoDirections)[number]) {
+    const text = answer;
+    setAnswer("");
+    void run.next({ direction, answer: text, focus });
+  }
 
   useEffect(() => {
     if (!system) return;
@@ -61,7 +61,7 @@ export function PeregrinoPanel({ selection, date, onApply, pause = sleep }: {
   }, [system]);
   useEffect(() => {
     if (!open) return;
-    balloonRef.current?.querySelector<HTMLElement>("button, textarea, a")?.focus();
+    panelRef.current?.querySelector<HTMLElement>("button, textarea, a")?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -75,94 +75,106 @@ export function PeregrinoPanel({ selection, date, onApply, pause = sleep }: {
   }, [open]);
   if (!system) return null;
 
-  function send(text: string, to: PeregrinoField) {
-    onApply(to === "reflection" ? { reflection: text } : { prayerSuggestion: text });
-    setNotice(`Texto enviado para ${to === "reflection" ? "a meditação" : "a oração"}. Você pode editar no campo.`);
-  }
-  async function copy(text: string) {
-    setNotice((await copyText(text)) === "copied" ? "Texto copiado." : "Não foi possível copiar. Selecione o texto e copie manualmente.");
-  }
-  function begin(target: PeregrinoTarget) {
-    setNotice("");
-    void run.start(target === "both" ? ["reflection", "prayer"] : [target]);
-  }
-
-  const results = (Object.keys(state.results) as PeregrinoField[]).sort((a, b) => (a === "reflection" ? -1 : 1) - (b === "reflection" ? -1 : 1));
-  const showStart = configured && ready && (state.phase === "idle" || (state.phase === "done" && results.length === 0));
+  const { current } = state;
+  const showStart = configured && ready && state.phase === "idle";
+  const showIdeas = current && state.phase === "ready";
 
   return (
     <div className="peregrino-dock" ref={dockRef}>
       {open && (
-        <div className="peregrino-balloon" role="dialog" aria-labelledby={titleId} ref={balloonRef}>
-          <p id={titleId} className="peregrino-greeting">Peregrino</p>
+        <div className="peregrino-balloon peregrino-panel" role="dialog" aria-labelledby={titleId} ref={panelRef}>
+          <p id={titleId} className="peregrino-greeting">
+            Peregrino{state.round > 0 && <span className="caption"> · Rodada {state.round} de {ideasLimits.rounds}</span>}
+          </p>
           {configured === false && (
             <p role="status">Ainda não há chave. {app.localProfile?.superuser || app.pilotAccess?.superuser ? <Link to="/sistema/peregrino">Informar a chave</Link> : "Peça a um superusuário para informar a chave do OpenRouter."}</p>
           )}
           {configured !== false && !ready && (
-            <p role="status">Escolha o trecho na Bíblia. Eu preparo a meditação e a oração a partir dele.</p>
+            <p role="status">Escolha o trecho na Bíblia. Eu trago ideias de como abordá-lo.</p>
           )}
           {showStart && (
             <>
-              <p>Meditação até 500. Oração até 250.</p>
-              <ol className="peregrino-trace" aria-label="Caminho do Peregrino">
-                {peregrinoStages.map((stage) => <li key={stage}>{peregrinoStageName(stage)}</li>)}
-              </ol>
-              <div className="peregrino-questions">
-                {questions.map(question => (
-                  <Button key={question.target} type="button" variant="secondary" onClick={() => begin(question.target)}>{question.label}</Button>
-                ))}
-              </div>
+              <p>Eu não escrevo o devocional. Trago de 3 a 5 ideias de como abordar o trecho, 2 ideias de oração e uma pergunta para você.</p>
               <label className="field">
                 <span>Enfoque, se quiser</span>
                 <textarea rows={2} maxLength={160} value={focus} placeholder="Por exemplo: acolher quem está cansado" onChange={event => setFocus(event.target.value)} />
               </label>
+              <div className="peregrino-questions">
+                <Button type="button" onClick={() => void run.start({ focus })}>Trazer ideias</Button>
+              </div>
             </>
           )}
-          {(state.phase === "running" || state.phase === "paused") && !!state.trace.length && (
-            <ol className="peregrino-trace" aria-live="polite" aria-label="Caminho do Peregrino">
-              {state.trace.map(item => (
-                <li key={item.key} data-state={item.state}>
-                  {item.thinking}{item.state === "run" && item.attempt > 1 ? ` · tentativa ${item.attempt} de ${stageAttempts}` : ""}
-                </li>
-              ))}
-            </ol>
-          )}
           {state.phase === "running" && (
-            <div className="peregrino-questions">
-              <Button type="button" variant="ghost" onClick={() => run.cancel()}>Parar</Button>
-            </div>
+            <>
+              <ol className="peregrino-trace" aria-live="polite" aria-label="Caminho do Peregrino">
+                <li data-state="run">Pensando nas ideias{state.attempt > 1 ? ` · tentativa ${state.attempt} de ${exploreAttempts}` : ""}</li>
+              </ol>
+              <div className="peregrino-questions">
+                <Button type="button" variant="ghost" onClick={() => run.cancel()}>Parar</Button>
+              </div>
+            </>
           )}
           {state.phase === "paused" && state.paused && (
             <>
-              <ErrorMessage message={`Parei depois de ${stageAttempts} tentativas. ${state.paused.message}`} />
+              <ErrorMessage message={`Parei depois de ${exploreAttempts} tentativas. ${state.paused.message}`} />
               <div className="peregrino-questions">
                 <Button type="button" onClick={() => void run.force()}>Tentar mais uma vez</Button>
-                {state.paused.canUseDraft && <Button type="button" variant="secondary" onClick={() => void run.useDraft()}>Usar o que já tenho</Button>}
+                {current && <Button type="button" variant="secondary" onClick={() => run.back()}>Voltar às ideias</Button>}
                 <Button type="button" variant="ghost" onClick={() => run.reset()}>Recomeçar</Button>
               </div>
             </>
           )}
-          {results.map(field => {
-            const result = state.results[field]!;
-            return (
-              <section key={field} className="peregrino-result" aria-label={fieldLabel[field]}>
-                <h3>{fieldLabel[field]} <span className="caption">{result.text.length}/{peregrinoLimit(field)}</span></h3>
-                <p>{result.text}</p>
-                {result.partial && <p className="caption">Este é o rascunho, sem a revisão e o acabamento.</p>}
-                <div className="peregrino-questions">
-                  <Button type="button" onClick={() => send(result.text, "reflection")}>Usar na meditação</Button>
-                  <Button type="button" onClick={() => send(result.text, "prayer")}>Usar na oração</Button>
-                  <Button type="button" variant="ghost" onClick={() => void copy(result.text)}>Copiar</Button>
-                  <Button type="button" variant="ghost" disabled={state.phase === "running"} onClick={() => void run.redo(field)}>Refazer só esta</Button>
-                </div>
+          {showIdeas && (
+            <>
+              {state.path && <p className="peregrino-path" role="status">Caminho escolhido: <strong>{state.path}</strong></p>}
+              <section className="peregrino-ideas" aria-label="Ideias para a meditação">
+                <h3>Ideias para a meditação</h3>
+                <ol>
+                  {current.ideas.map((idea, index) => (
+                    <li key={idea.title} className="peregrino-idea">
+                      <h4>{idea.title}</h4>
+                      <p>{idea.explanation}</p>
+                      {!state.path && <Button type="button" variant="ghost" onClick={() => run.markPath(index)}>Este caminho</Button>}
+                    </li>
+                  ))}
+                </ol>
               </section>
-            );
-          })}
-          {notice && <p role="status">{notice}</p>}
-          {state.phase === "done" && results.length > 0 && (
-            <div className="peregrino-questions">
-              <Button type="button" variant="ghost" onClick={() => { run.reset(); setNotice(""); }}>Pedir de outro jeito</Button>
-            </div>
+              <section className="peregrino-ideas" aria-label="Ideias de oração">
+                <h3>Ideias de oração</h3>
+                <ul>
+                  {current.prayers.map(prayer => (
+                    <li key={prayer.title} className="peregrino-idea">
+                      <h4>{prayer.title}</h4>
+                      <p>{prayer.explanation}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              {state.limitReached ? (
+                <>
+                  <p role="status">{exploreRoundLimitMessage}</p>
+                  <div className="peregrino-questions">
+                    <Button type="button" onClick={() => run.reset()}>Recomeçar</Button>
+                  </div>
+                </>
+              ) : (
+                <section className="peregrino-answer" aria-label="Pergunta do Peregrino">
+                  <h3>Pergunta do Peregrino</h3>
+                  <p>{current.question}</p>
+                  <label className="field">
+                    <span>Sua resposta, se quiser</span>
+                    <textarea rows={3} maxLength={ideasLimits.answer} value={answer} onChange={event => setAnswer(event.target.value)} />
+                  </label>
+                  <p className="caption">{answer.length}/{ideasLimits.answer}</p>
+                  <div className="peregrino-questions">
+                    {peregrinoDirections.map(direction => (
+                      <Button key={direction} type="button" variant={direction === "broaden" ? "primary" : "secondary"} onClick={() => nextRound(direction)}>{peregrinoDirectionLabels[direction]}</Button>
+                    ))}
+                    <Button type="button" variant="ghost" onClick={() => run.reset()}>Recomeçar</Button>
+                  </div>
+                </section>
+              )}
+            </>
           )}
         </div>
       )}
