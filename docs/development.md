@@ -40,18 +40,18 @@ $env:PEREGRINO_SIMULATED = "1"
 npm run dev
 ```
 
-Só a **chamada ao modelo** é trocada: prompts, leitura da resposta, verificações de estilo, retentativas, pausa e mensagens de falha são os reais. A resposta é um dos devocionais aprovados de `packages/domain/peregrino-style.ts`, escolhido pelo trecho, então o texto simulado **não é conteúdo novo**. A tela de chave continua dizendo "Nenhuma chave salva", porque a chave real não existe; o balão do Peregrino fica disponível e o status mostra o modelo "simulado (sem rede)". Sem a variável nada muda: sem chave, o Peregrino segue indisponível.
+Só a **chamada ao modelo** é trocada: prompts, leitura da resposta, verificações de estilo, retentativas, pausa e mensagens de falha são os reais. A resposta simulada reaproveita o gabarito de abordagem de `packages/domain/peregrino-style.ts`, então as ideias **não são conteúdo novo**. A tela de chave continua dizendo "Nenhuma chave salva", porque a chave real não existe; o painel do Peregrino fica disponível e o status mostra o modelo "simulado (sem rede)". Sem a variável nada muda: sem chave, o Peregrino segue indisponível.
 
-Escreva marcadores no campo **Enfoque** do balão para ensaiar problemas:
+Escreva marcadores no campo **Enfoque** do painel para ensaiar problemas:
 
 | Marcador | Efeito | Para ver |
 |---|---|---|
-| `falhar:3` | as próximas 3 chamadas falham | a retentativa sozinha ("tentativa 2 de 3") e a pausa com os botões |
+| `falhar:3` | as próximas 3 chamadas falham | a retentativa sozinha ("tentativa 2 de 3") e a pausa com **Tentar mais uma vez**, **Voltar às ideias** e **Recomeçar** |
 | `falhar:5` | as próximas 5 chamadas falham | a pausa e **Tentar mais uma vez** falhando duas vezes antes de passar |
-| `formato:2` | as próximas 2 respostas quebram as regras (com "você", emoji) | as verificações recusando o texto e o rascunho mantido |
-| `lento:1500` | cada chamada espera 1500 ms (no máximo 5000) | as etapas andando no balão |
+| `formato:2` | as próximas 2 respostas quebram as regras (voz devocional, sem a pergunta) | as verificações recusando a resposta e a correção automática |
+| `lento:1500` | cada chamada espera 1500 ms (no máximo 5000) | "Pensando nas ideias" andando no painel |
 
-Os marcadores podem ser combinados (`falhar:2 lento:800`). A contagem vale para aquele trecho e texto, e recomeça ao fim de uma execução completa. Para ensaiar de novo na mesma execução, mude qualquer palavra do enfoque.
+Os marcadores podem ser combinados (`falhar:2 lento:800`). A contagem vale para aquele trecho e enfoque e é gasta uma única vez: para ensaiar de novo, mude qualquer palavra do enfoque. As ideias simuladas mudam a cada rodada.
 
 ## 2.2 Avaliação do Peregrino
 
@@ -65,7 +65,8 @@ npm run peregrino:eval -- --passages 4
 - Compara por padrão o modelo Baidu gratuito e as duas reservas (Nemotron e `openrouter/free`); use `--model <id>` (repetível) para escolher outros. Cada modelo vai **sozinho**, sem a lista de reserva, para uma falha não ser escondida por outro.
 - Usa trechos que não estão entre os exemplos aprovados, para a cópia aparecer. `--fields reflection|prayer|both`, `--focus "<enfoque>"` e `--pause <ms>` (padrão 3500, para respeitar o limite do plano gratuito) ajustam a rodada. São 3 pedidos por texto, mais retentativas; com 4 trechos e 2 textos em 2 modelos, são uns 48.
 - Grava em `.peregrino-eval/` (ignorado pelo git) um relatório `.md` e os dados `.json`. A nota de 0 a 100 mede só o que o código mede: limite de caracteres, as verificações de voz, o contraste "não é X, mas Y", o vocabulário reformado, a abertura e o "Amém" da oração e a cópia dos exemplos. **Ela não julga a teologia**: leia os textos do relatório.
-- `--show-prompt` mostra as mensagens exatas de cada etapa para o primeiro trecho, sem chave. `--dry` roda sem rede com um modelo de mentira, só para testar o script.
+- `--ideas` avalia o **modo mentor** (primeira rodada de ideias, orações e pergunta) em vez dos textos prontos. A nota mede variedade entre as ideias, vocabulário reformado, Cristo e graça presentes, tamanho dos parágrafos e a pergunta, e o relatório (`ideias-*.md`) lista todas as ideias para você ler. Funciona junto com `--show-prompt` e `--dry`.
+- `--show-prompt` mostra as mensagens exatas do pedido para o primeiro trecho, sem chave. `--dry` roda sem rede com um modelo de mentira, só para testar o script.
 
 ## 2.1 Entrada por e-mail no ambiente local
 
