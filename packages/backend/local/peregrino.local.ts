@@ -1,8 +1,10 @@
-import { bibleQuote, canManageEditorial, canManageSystem, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, peregrinoFallback, peregrinoRequestBody, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline, type BibleSelection, type PeregrinoField, type PeregrinoStage, type PeregrinoTarget } from "../../domain/index";
+import { bibleQuote, canManageEditorial, canManageSystem, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, peregrinoFallback, peregrinoRequestBody, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline, exploreRoundLimitMessage, ideasLimits, peregrinoExploreFailure, peregrinoExploreSchema, runPeregrinoExplore, peregrinoModel, type PeregrinoExploreInput, type BibleSelection, type PeregrinoField, type PeregrinoStage, type PeregrinoTarget } from "../../domain/index";
 import { LocalDatabase, LocalError } from "./database.local";
 import { isPeregrinoSimulated, simulatedPeregrino } from "./peregrino-simulated.local";
 
 const attempts = new Map<string, number[]>();
+/** Tests start each case with an empty ten-minute window. */
+export function resetLocalPeregrinoLimits() { attempts.clear(); }
 
 async function callModel(key: string, messages: { role: "system" | "user"; content: string }[]) {
   let response: Response;
@@ -102,5 +104,45 @@ export async function stepLocal(database: LocalDatabase, userId: string, input: 
     if (kept) return { ...kept, thinking };
     const detail = error instanceof Error ? error.message : undefined;
     throw new LocalError(peregrinoStageFailure(input.stage, input.field, "answer", detail));
+  }
+}
+
+/** One round of the mentor flow, with the same permission, limit and round cap as Convex. */
+export async function exploreLocal(database: LocalDatabase, userId: string, rawInput: PeregrinoExploreInput) {
+  const user = database.profile(userId);
+  if (!canManageEditorial(user) && !canManageSystem(user)) throw new LocalError("Acesso exclusivo da gestão editorial.", 403);
+  const input = peregrinoExploreSchema.parse(rawInput);
+  if (input.rounds.length >= ideasLimits.rounds) throw new LocalError(exploreRoundLimitMessage, 429);
+  const now = Date.now();
+  const recent = (attempts.get(userId) ?? []).filter(at => now - at < 600000);
+  if (recent.length >= 10) throw new LocalError(peregrinoRateLimit, 429);
+  recent.push(now);
+  attempts.set(userId, recent);
+  const key = database.openRouterKey();
+  const simulated = isPeregrinoSimulated();
+  if (!key && !simulated) throw new LocalError(peregrinoMissingKey);
+  const callOnce = simulated ? simulatedPeregrino.call : (messages: { role: "system" | "user"; content: string }[]) => callModel(key, messages);
+  let reference = "";
+  let scripture = "";
+  if (input.selection) {
+    const chapter = database.chapter(input.selection.book, input.selection.chapter, input.selection.version);
+    if (!chapter) throw new LocalError("Capítulo bíblico não encontrado.", 404);
+    const quote = bibleQuote({ ...chapter, version: input.selection.version }, input.selection);
+    reference = quote.reference;
+    scripture = quote.text;
+  } else if (input.date) {
+    const row = database.get<{ data: string }>("SELECT data FROM devotionals WHERE date=?", input.date);
+    if (!row) throw new LocalError("Devocional não encontrado.", 404);
+    const day = JSON.parse(row.data) as { reference: string; scripture: string };
+    reference = day.reference;
+    scripture = day.scripture;
+  } else throw new LocalError("Escolha o trecho bíblico antes de pedir auxílio.");
+  try {
+    const result = await runPeregrinoExplore(messages => retryPeregrinoCall(() => callOnce(messages)), {
+      reference, scripture, focus: input.focus, direction: input.direction, answer: input.answer, path: input.path, rounds: input.rounds,
+    });
+    return { ...result, model: simulated ? "simulado (sem rede)" : peregrinoModel };
+  } catch (error) {
+    throw new LocalError(error instanceof Error ? error.message : peregrinoExploreFailure("call"), 502);
   }
 }

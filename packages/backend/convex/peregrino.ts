@@ -4,6 +4,7 @@ import type { ComponentApi } from "@convex-dev/rate-limiter/_generated/component
 import { componentsGeneric, makeFunctionReference } from "convex/server";
 import {
   openRouterKeySchema, parsePeregrinoStage, peregrinoErrorMessage, PeregrinoCallError, normalizePeregrinoStage, peregrinoFallback, peregrinoRequestBody, peregrinoRetryableStatus, retryPeregrinoCall, peregrinoMissingKey, peregrinoModel, peregrinoRateLimit, peregrinoStageFailure, peregrinoStageMessages, peregrinoTargetSchema, peregrinoThinking, runPeregrinoPipeline,
+  exploreRoundLimitMessage, ideasLimits, peregrinoExploreFailure, peregrinoExploreSchema, runPeregrinoExplore, validationMessage,
 } from "domain/core";
 import { action, internalMutation, internalQuery, mutation, query, env } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./server";
@@ -212,6 +213,49 @@ export const step = action({
       if (kept) return { ...kept, thinking };
       const detail = error instanceof Error ? error.message : undefined;
       throw new ConvexError(peregrinoStageFailure(stage, args.field, "answer", detail));
+    }
+  },
+});
+
+const directionValidator = v.union(v.literal("broaden"), v.literal("narrow"), v.literal("redirect"));
+const ideaValidator = v.object({ title: v.string(), explanation: v.string() });
+const roundValidator = v.object({
+  ideas: v.array(v.string()), prayers: v.array(v.string()), question: v.string(), answer: v.optional(v.string()), direction: v.optional(directionValidator),
+});
+
+/**
+ * Peregrino as a mentor: one request per round returns 3 to 5 ways to approach the
+ * passage, 2 prayer ideas and a question. It never returns finished text. The earlier
+ * rounds come from the browser, so the size limits are checked again here.
+ */
+export const explore = action({
+  args: {
+    selection: v.optional(scriptureSelectionValidator),
+    date: v.optional(v.string()),
+    focus: v.optional(v.string()),
+    direction: v.optional(directionValidator),
+    answer: v.optional(v.string()),
+    path: v.optional(v.string()),
+    rounds: v.optional(v.array(roundValidator)),
+  },
+  returns: v.object({ ideas: v.array(ideaValidator), prayers: v.array(ideaValidator), question: v.string(), model: v.string() }),
+  handler: async (ctx, args) => {
+    const parsed = peregrinoExploreSchema.safeParse(args);
+    if (!parsed.success) throw new ConvexError(validationMessage(parsed.error));
+    const input = parsed.data;
+    if (input.rounds.length >= ideasLimits.rounds) throw new ConvexError(exploreRoundLimitMessage);
+    await ctx.runMutation(makeFunctionReference<"mutation">("peregrino:consume"), {});
+    const prepared = await ctx.runQuery(makeFunctionReference<"query", { selection?: typeof args.selection; date?: string; target: "reflection" | "prayer" }, {
+      reference: string; scripture: string; ciphertext: string; iv: string;
+    }>("peregrino:prepare"), { selection: args.selection, date: args.date, target: "reflection" });
+    const key = await open(prepared.ciphertext, prepared.iv);
+    try {
+      const result = await runPeregrinoExplore(messages => retryPeregrinoCall(() => complete(key, messages)), {
+        reference: prepared.reference, scripture: prepared.scripture, focus: input.focus, direction: input.direction, answer: input.answer, path: input.path, rounds: input.rounds,
+      });
+      return { ...result, model: peregrinoModel };
+    } catch (error) {
+      throw new ConvexError(error instanceof Error ? error.message : peregrinoExploreFailure("call"));
     }
   },
 });

@@ -5,8 +5,8 @@ import { LocalDatabase, LocalError, profiles } from "./database.local";
 import { LOCAL_SESSION_SECONDS } from "../../domain/local-cache";
 
 import { LocalImages } from "./images.local";
-import { imageRequestSchema, canManageEditorial, peregrinoRequestSchema, peregrinoStepSchema } from "../../domain/index";
-import { suggestLocal, stepLocal } from "./peregrino.local";
+import { imageRequestSchema, canManageEditorial, peregrinoRequestSchema, peregrinoStepSchema, peregrinoExploreSchema } from "../../domain/index";
+import { suggestLocal, stepLocal, exploreLocal } from "./peregrino.local";
 import { LocalEmailLogin } from "./email-login.local";
 const cookieName = "devotio_local_session";
 function token(req: IncomingMessage) {
@@ -94,6 +94,12 @@ export function createLocalHandler(database: LocalDatabase, images?: LocalImages
         const user = database.session(sessionToken);
         if (!user || req.headers["x-devotio-profile"] !== user.id) throw new LocalError("Sua sessão mudou. Entre novamente.", 401);
         return send(200, await suggestLocal(database, user.id, peregrinoRequestSchema.parse(await body(req))));
+      }
+      if (req.method === "POST" && path === "/peregrino-explore") {
+        if (req.headers.origin !== `http://${host}` || !req.headers["content-type"]?.startsWith("application/json")) throw new LocalError("Origem da requisição inválida.", 403);
+        const user = database.session(sessionToken);
+        if (!user || req.headers["x-devotio-profile"] !== user.id) throw new LocalError("Sua sessão mudou. Entre novamente.", 401);
+        return send(200, await exploreLocal(database, user.id, peregrinoExploreSchema.parse(await body(req))));
       }
       if (req.method === "POST" && path === "/peregrino-step") {
         if (req.headers.origin !== `http://${host}` || !req.headers["content-type"]?.startsWith("application/json")) throw new LocalError("Origem da requisição inválida.", 403);
