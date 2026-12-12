@@ -34,8 +34,11 @@ type Env = {
   readonly ADMIN_PASSWORD_HASH: string | undefined;
   readonly ADMIN_TOTP_SECRET: string | undefined;
   readonly DEVOTIONAL_IMAGES_ENABLED: string | undefined;
-  readonly PILOT_EXISTING_USERS_BEFORE: string | undefined;
+  readonly GMAIL_APP_PASSWORD: string | undefined;
+  readonly GMAIL_USER: string | undefined;
   readonly INTEGRATION_ENCRYPTION_KEY: string | undefined;
+  readonly PEREGRINO_MODEL: string | undefined;
+  readonly PILOT_EXISTING_USERS_BEFORE: string | undefined;
 };
 
 /**
