@@ -93,7 +93,7 @@ body:has(.devotional-editor) {
 
 .peregrino-dock {
   position: fixed;
-  z-index: 40;
+  z-index: 46; /* acima do botão de retorno à Bíblia (45): o painel aberto nunca fica coberto */
   right: max(16px, env(safe-area-inset-right));
   bottom: calc(var(--mobile-nav-height, 16px) + 16px);
   display: flex;
