@@ -1,0 +1,33 @@
+{
+ "format": "zk-index/1",
+ "generator": "zk 0.1.0",
+ "root": "devotio",
+ "docs_dir": ".docs",
+ "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
+ "count": 1,
+ "tokens_total": 90,
+ "tags": {
+  "devotio": ["devotio"]
+ },
+ "docs": [
+  {
+   "id": "devotio",
+   "path": ".docs/INDEX.md",
+   "title": "devotio: mapa da documentação",
+   "summary": "Mapa dos documentos do projeto devotio.",
+   "kind": "index",
+   "status": "stable",
+   "tags": [
+    "devotio"
+   ],
+   "parent": null,
+   "children": [],
+   "updated": "2026-12-07",
+   "bytes": 314,
+   "tokens": 90,
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 37, "summary": "Mapa da documentação. Cada documento novo entra na tabela abaixo."}
+   ]
+  }
+ ]
+}
