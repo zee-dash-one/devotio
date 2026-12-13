@@ -324,7 +324,7 @@
   .peregrino-launcher[data-floating="tucked"]::before {
     content: "";
     position: absolute;
-    inset: -4px 0 -4px -18px;
+    inset: -4px 0 -4px -28px;   /* 16px visíveis + 28 = alvo de 44px */
   }
 
   .bible-picker-return[data-floating="tucked"]:not(:focus-visible),
