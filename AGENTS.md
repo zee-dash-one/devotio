@@ -6,14 +6,13 @@ Este arquivo define **como trabalhar** neste repositório. Overrides específico
 
 Antes de iniciar qualquer tarefa, leia nesta ordem:
 1. `AGENTS.md` (este arquivo)
-2. [`.todo/README.md`](.todo/README.md) (tarefas e decisões abertas da Fase 4)
+2. A tarefa no cockpit (e as decisões pendentes dela)
 3. [`docs/README.md`](docs/README.md) e os documentos relevantes para o escopo
 
 | Arquivo | Papel | Quando consultar |
 |---|---|---|
 | [`README.md`](README.md) | Visão geral, stack e comandos rápidos | Primeiro contato |
 | `AGENTS.md` | Fluxo de trabalho, Git, execução e restrições | Antes de qualquer tarefa |
-| [`.todo/README.md`](.todo/README.md) | Índice único de planos, tarefas e decisões abertas | Antes de planejar ou executar |
 | [`docs/constitution.md`](docs/constitution.md) | Princípios permanentes do produto | Sempre |
 | [`docs/product.md`](docs/product.md) | Funcionalidades e regras de negócio vigentes | Ao mexer em comportamento ou permissões |
 | [`docs/architecture.md`](docs/architecture.md) | Camadas, schema Convex/SQLite, caches e armadilhas | Ao mexer em estrutura, dados ou integração |
@@ -32,10 +31,10 @@ Antes de iniciar qualquer tarefa, leia nesta ordem:
 
 ## 3. Fluxo de planejamento e entregas (Fase 4)
 
-- **Índice único em `.todo/`:** toda entrega nova nasce como arquivo de tarefa em `.todo/` listado em [`.todo/README.md`](.todo/README.md), reunindo objetivo, requisitos aprovados, plano técnico e checklist executável.
+- **Tarefas no cockpit:** Tarefas e decisões ficam no z-cockpit (fonte única): `curl -s "http://127.0.0.1:9090/api/agent/context?project=devotio"`. Não existe mais `.todo/`. Cada entrega é uma tarefa com objetivo, requisitos aprovados, plano e checklist.
 - **Dúvidas antes de código:** não iniciar implementação de tarefa com decisões de produto, escopo ou visibilidade em aberto sem resposta do Hil registrada.
 - **Documentação sem histórico:** `docs/` descreve exclusivamente **o que existe hoje** e as regras vigentes. Ao concluir uma entrega que mude comportamento, schema ou operação, atualize o estado atual em `docs/` sem criar registros cronológicos de "o que mudou".
-- **Encerramento:** após abrir o PR e atualizar `docs/`, remover a tarefa concluída da listagem ativa conforme orientação do `.todo/README.md`.
+- **Encerramento:** após abrir o PR e atualizar `docs/`, marcar a tarefa como feita no cockpit.
 
 ## 4. Fluxo Git e publicação
 
