@@ -6,6 +6,7 @@ import { useApp } from "../context";
 import { ErrorMessage } from "../components";
 import { Button, IconButton } from "../ui/button";
 import { createPeregrinoExplore, exploreAttempts, type ExploreState } from "./peregrino-explore";
+import { useFloatingDrawer } from "../ui/floating-drawer";
 
 const idle: ExploreState = { phase: "idle", round: 0, current: null, path: null, attempt: 0, paused: null, limitReached: false };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
@@ -25,6 +26,7 @@ export function PeregrinoPanel({ selection, date, pause = sleep }: {
   const system = app.repository?.system;
   const titleId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
+  const drawer = useFloatingDrawer();
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
@@ -178,7 +180,7 @@ export function PeregrinoPanel({ selection, date, pause = sleep }: {
           )}
         </div>
       )}
-      <IconButton type="button" className="peregrino-launcher" aria-label="Peregrino" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <IconButton type="button" {...drawer} className="peregrino-launcher" aria-label="Peregrino" aria-expanded={open} onClick={() => setOpen(value => !value)}>
         <Feather size={22} aria-hidden="true" />
       </IconButton>
     </div>

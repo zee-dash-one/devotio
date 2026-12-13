@@ -304,14 +304,43 @@
   box-shadow: 0 4px 18px color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
-/* Celular: o botão não pode ficar sobre o seletor de livro ou de tradução. Vai para o canto inferior esquerdo,
-   acima da barra de navegação; o canto direito é do Peregrino e da barra de ações da seleção. */
+/* Celular: os dois botões redondos ficam na borda direita, um sobre o outro, fora dos seletores de livro e tradução.
+   Recolhidos, só aparece uma pontinha: arrastar para o centro (ou tocar) mostra; arrastar para a borda recolhe. */
 @media (max-width: 640px) {
   .bible-picker-return {
     top: auto;
-    right: auto;
-    left: max(16px, env(safe-area-inset-left));
-    bottom: calc(var(--mobile-nav-height, 70px) + 16px);
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(var(--mobile-nav-height, 70px) + 16px + 52px + 12px);
+  }
+
+  .bible-picker-return,
+  .peregrino-launcher {
+    touch-action: pan-y;
+    transition: translate 180ms ease;
+  }
+
+  /* Alvo de toque maior que a pontinha visível. */
+  .bible-picker-return[data-floating="tucked"]::before,
+  .peregrino-launcher[data-floating="tucked"]::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0 -4px -18px;
+  }
+
+  .bible-picker-return[data-floating="tucked"]:not(:focus-visible),
+  .peregrino-launcher[data-floating="tucked"]:not(:focus-visible):not([aria-expanded="true"]) {
+    translate: calc(100% - 16px + max(16px, env(safe-area-inset-right))) 0;
+  }
+
+  .peregrino-launcher {
+    position: relative;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bible-picker-return,
+  .peregrino-launcher {
+    transition: none;
   }
 }
 

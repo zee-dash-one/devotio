@@ -48,3 +48,7 @@ Requisitos permanentes para qualquer mudança:
 - **Meta WCAG 2.2 AA:** contraste adequado em todos os temas, não depender apenas de cor para indicar seleção ou erro, alvos de toque de pelo menos `44 × 44 px`, foco visível por teclado, fechamento por `Escape` com devolução de foco ao elemento acionador e suporte a `prefers-reduced-motion`.
 - **Reflow e escala:** layout funcional desde `320 CSS px` de largura, zoom de `200%` e fonte máxima (`32 px`) sem sobreposição de barras fixas.
 - **Tom textual:** português claro, sereno e respeitoso; mensagens de erro orientam como prosseguir preservando o rascunho digitado, sem linguagem de culpa ou urgência.
+
+## Botões flutuantes no celular
+
+Em telas até 640 px, o botão de voltar à Bíblia e o do Peregrino ficam na borda direita, um sobre o outro (`ui/floating-drawer.ts`). Recolhidos, mostram só uma pontinha; arrastar para o centro (ou tocar) revela, arrastar para a borda recolhe. A escolha vale para os dois e fica no aparelho. Botão novo desse tipo usa o mesmo `useFloatingDrawer`.

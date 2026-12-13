@@ -35,10 +35,17 @@ describe("small phone layout (Bible controls and floating buttons)", () => {
     expect(narrow).toMatch(/\.bible-controls\s*{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
   });
 
-  it("moves the return-to-Bible button off the top controls on phones", () => {
+  it("stacks both floating buttons on the right edge of phones, clear of the top controls", () => {
     const mobile = mediaBlock(bible, "max-width: 640px");
     expect(mobile).toMatch(/\.bible-picker-return\s*{[^}]*top:\s*auto/);
+    expect(mobile).toMatch(/\.bible-picker-return\s*{[^}]*right:\s*max\(16px/);
     expect(mobile).toMatch(/\.bible-picker-return\s*{[^}]*bottom:\s*calc\(var\(--mobile-nav-height/);
+    expect(mobile).not.toMatch(/\.bible-picker-return\s*{[^}]*left:/);
+  });
+
+  it("tucks the buttons to a sliver but never an open Peregrino", () => {
+    const mobile = mediaBlock(bible, "max-width: 640px");
+    expect(mobile).toMatch(/data-floating="tucked"\][^{]*:not\(\[aria-expanded="true"\]\)\s*{[^}]*translate:/);
   });
 
   it("keeps the Peregrino dock above the return button", () => {
